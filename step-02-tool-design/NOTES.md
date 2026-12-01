@@ -88,10 +88,10 @@ Results:
 | 3 | ✅ `list_notes` with `tag: complaint`: "0 complaint notes" | ✅ `list_notes` with the complaint filter: no complaint notes |
 | 4 | ✅ `get_note`: went straight to `get_note` with the ID it already had from prompt 2, no extra `list_notes` | ✅ `get_note` with `{"id": "n_3d636dcda716"}`, the ID from prompt 2 |
 | 5 | ✅ `delete_note`: "Permanently deleted specified account note". ⚠️ **It did not ask me to confirm** (before the fix, version `ee314c00`; see "The change I made") | |
-| 5 (after the fix, `06a34e37`) | _to re-test_ | ✅ **Claude showed me a confirmation dialog** from my server; I confirmed, then it deleted. The response says "the connector asked the user directly in a dialog, and the user responded themselves" |
+| 5 (after the fix, `06a34e37`) | ✅ re-tested in a new chat: ChatGPT asked me to confirm before deleting, and deleted only after I agreed | ✅ **Claude showed me a confirmation dialog** from my server; I confirmed, then it deleted. The response says "the connector asked the user directly in a dialog, and the user responded themselves" |
 
 - [x] claude.ai → `claude.png` (create), `claude-2-list-and-filter.png`, `claude-3-get.png`, `claude-4-delete-confirmed.png`
-- [x] ChatGPT (custom MCP server) → `chatgpt.png` (create), `chatgpt-2-list.png`, `chatgpt-3-filter-and-get.png`, `chatgpt-4-delete.png` (before the fix)
+- [x] ChatGPT (custom MCP server) → `chatgpt.png` (create), `chatgpt-2-list.png`, `chatgpt-3-filter-and-get.png`, `chatgpt-4-delete.png` (before the fix; the re-test after the fix asked me first, as in the table)
 
 **What I learned in Claude:**
 
