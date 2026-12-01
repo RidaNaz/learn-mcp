@@ -29,7 +29,12 @@ describe("step 01 server", () => {
     const client = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(["get_time", "greet"]);
-    for (const tool of tools) expect(tool.annotations?.readOnlyHint).toBe(true);
+    for (const tool of tools) {
+      // The Anthropic Directory requires title, readOnlyHint and destructiveHint on every tool.
+      expect(tool.annotations?.title).toBeTruthy();
+      expect(tool.annotations?.readOnlyHint).toBe(true);
+      expect(tool.annotations?.destructiveHint).toBe(false);
+    }
   });
 
   it("greets by name", async () => {

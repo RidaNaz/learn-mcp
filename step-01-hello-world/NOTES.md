@@ -2,7 +2,7 @@
 
 **Live `/mcp` URL:** https://learn-mcp-step-01.ridanaz.workers.dev/mcp
 
-Deployed 1 December 2026 (version `c3435ff4`). First deploy also registered my `ridanaz.workers.dev` subdomain.
+Deployed 1 December 2026 (version `c6b79d44`, after adding the `title` and `destructiveHint` annotations; first deploy was `c3435ff4`). First deploy also registered my `ridanaz.workers.dev` subdomain.
 
 ## What I built
 
@@ -10,7 +10,7 @@ A stateless remote MCP server on Cloudflare Workers, served over Streamable HTTP
 
 - `src/index.ts`: one `createMcpHandler` made at module level (never `McpAgent`). `/` returns a plain-text banner, anything else is a 404.
 - `src/server.ts`: `buildServer()` makes a fresh `McpServer` for every request, so no request can see another's data.
-- Two read-only tools, each with a Zod input schema, an output schema, structured content plus a short text summary, and `readOnlyHint: true`:
+- Two read-only tools, each with a Zod input schema, an output schema, structured content plus a short text summary, and the annotations `title`, `readOnlyHint: true` and `destructiveHint: false` (the Anthropic Directory requires all three):
   - `greet` (name: 1 to 100 characters, trimmed)
   - `get_time` (optional IANA time zone, defaults to UTC; a bad zone returns a recoverable `isError` message the model can retry from)
 
@@ -46,7 +46,9 @@ If `new McpServer()` were created once at module level, every request handled by
 
 ## Client testing
 
-- [ ] claude.ai / Claude Desktop: the model called `greet` → `claude.png`
+- [x] claude.ai: the model searched its tools, picked "Stockroom greet" and called `greet` (shown as "Greet someone", the tool's title) → `claude.png`
 - [x] ChatGPT (custom MCP server) → `chatgpt.png`
+
+**What happened in Claude:** with the connector named in the prompt, Claude searched the available tools, found my `greet` tool and returned my server's exact text, "Hello, Rida! Welcome to Stockroom." The tool showed under its `title` ("Greet someone"), so the title is what users see.
 
 **What happened in ChatGPT:** with a natural prompt ("Say hello to Ayesha, and what time is it in Karachi right now?") ChatGPT did **not** use my server: it wrote its own greeting and showed its built-in clock widget. Once I named the connector ("Use the Stockroom Step 01 tools to greet Rida…") it called `greet` and returned my server's exact text, "Hello, Rida! Welcome to Stockroom." Lesson for Step 02: ChatGPT prefers its own built-ins for generic asks like the time, so tool descriptions have to make clear when *my* tool is the right one.

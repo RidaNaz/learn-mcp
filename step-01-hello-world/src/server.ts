@@ -26,7 +26,7 @@ export function buildServer(): McpServer {
           .describe("The person's name, as they would like to be addressed, e.g. 'Ayesha'"),
       }),
       outputSchema: z.object({ greeting: z.string() }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { title: "Greet someone", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     async ({ name }) => {
       const greeting = `Hello, ${name}! Welcome to Stockroom.`;
@@ -49,7 +49,7 @@ export function buildServer(): McpServer {
           .describe("IANA time zone name, e.g. 'Asia/Karachi'. Defaults to 'UTC'."),
       }),
       outputSchema: z.object({ timezone: z.string(), iso: z.string(), local: z.string() }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { title: "Get the current time", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     async ({ timezone }) => {
       const zone = timezone ?? "UTC";
