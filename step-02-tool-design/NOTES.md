@@ -67,10 +67,22 @@ Five prompts that each should pick one specific tool:
 
 Results:
 
-- [ ] claude.ai / Claude Desktop → `claude.png`
-- [ ] ChatGPT (custom MCP server) → `chatgpt.png`
+| # | ChatGPT | Claude |
+| --- | --- | --- |
+| 1 | ✅ `create_note`: title, customer "Karachi Foods", tags `call` + `pricing`, returned ID `n_344b2cfb0d83` | |
+| 2 | ✅ `list_notes`: "Listing sales representatives' account notes", 1 note | |
+| 3 | ✅ `list_notes` with `tag: complaint`: "0 complaint notes" | |
+| 4 | ✅ `get_note`: went straight to `get_note` with the ID it already had from prompt 2, no extra `list_notes` | |
+| 5 | ✅ `delete_note`: "Permanently deleted specified account note". ⚠️ **It did not ask me to confirm** | |
 
-_(Fill in which tool each client picked, and whether it asked before deleting.)_
+- [ ] claude.ai / Claude Desktop → `claude.png`
+- [x] ChatGPT (custom MCP server) → `chatgpt.png` (create), `chatgpt-2-list.png`, `chatgpt-3-filter-and-get.png`, `chatgpt-4-delete.png`
+
+**What I learned in ChatGPT:**
+
+- It picked the right tool for all five prompts. The tool descriptions came through: its progress lines ("Listing sales representatives' account notes", "Permanently deleted specified account note") paraphrase my descriptions.
+- It added the real date ("Friday, December 4, 2026") to the note body by itself. Fine here, but a reminder that the model, not my server, decides what goes into the arguments.
+- **`destructiveHint: true` did not make ChatGPT ask before deleting.** Annotations are hints that a host *may* use, not a guarantee. A real confirmation needs the server to ask, through elicitation, which is what step 16 adds.
 
 ## What I'd do differently
 
