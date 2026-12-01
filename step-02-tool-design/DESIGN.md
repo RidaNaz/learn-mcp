@@ -25,7 +25,7 @@ To show the difference, [`src/bad-tool.ts`](src/bad-tool.ts) has a deliberately 
 - **`idempotentHint: true`** (`delete_note`): calling it twice has the same effect as once, so a retry is safe.
 - **`openWorldHint: false`**: these tools only touch our own store, not the open internet.
 
-Annotations are **hints**, not security. Step 16 adds real confirmations (elicitation) for destructive actions.
+Annotations are **hints**, not security. In my first ChatGPT test, `delete_note` ran without any confirmation despite `destructiveHint: true`. So `delete_note` now confirms on the **server**: an elicitation form for clients that support it, and a two-call `needsConfirmation` → `confirm: true` fallback for the rest (details in NOTES.md). Step 16 hardens the fallback with a sealed, user-bound confirmation.
 
 ## What the tests prove
 

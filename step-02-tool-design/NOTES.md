@@ -2,7 +2,7 @@
 
 **Live `/mcp` URL:** https://learn-mcp-step-02.ridanaz.workers.dev/mcp
 
-Deployed 1 December 2026 (version `ee314c00`), as its own Worker, so step 01 stays live.
+Deployed 1 December 2026 (version `06a34e37`, with the delete confirmation; first deploy was `ee314c00`), as its own Worker, so step 01 stays live.
 
 ## What I built
 
@@ -13,7 +13,7 @@ Stockroom's account notes for sales reps, as four tools on the step 01 server, s
 | `list_notes` | Lists summaries (ID, title, customer, tags, date), with an optional `tag` filter and `limit` + `cursor` paging | read-only |
 | `get_note` | Reads one note's full text by ID | read-only |
 | `create_note` | Saves a note (title ≤ 100, body ≤ 2,000, optional customer, up to 5 tags from a fixed list) and returns its new ID | write, not destructive |
-| `delete_note` | Deletes one note by ID | **destructive**, idempotent |
+| `delete_note` | Deletes one note by ID, **only after the user confirms** (see below) | **destructive**, idempotent |
 
 - `src/notes-store.ts`: KV access. Each note is stored under `note:<id>`, and its summary is also stored as KV **metadata**, so `list_notes` reads one KV list instead of one read per note.
 - `src/server.ts`: the four tools, built fresh per request (as in step 01).
@@ -27,6 +27,19 @@ Stockroom's account notes for sales reps, as four tools on the step 01 server, s
 - **IDs have a pattern** (`n_` + 12 hex characters), so a made-up ID is rejected by the schema before KV is touched.
 - **Errors say what to do next**: "No note has the ID '…'. Call list_notes to see the IDs that exist."
 - **Note text is untrusted**: `get_note`'s description tells the model the note body is data, not instructions (book lesson 17.7).
+
+## The change I made: deletes must be confirmed
+
+My first test in ChatGPT showed that **`destructiveHint: true` did not stop ChatGPT deleting a note without asking me**. Annotations are hints a host *may* use, so I didn't want safety to depend on them. I changed `delete_note` so the **server** makes sure the user is asked:
+
+1. **A client that can show forms** (form-mode elicitation, on the 2026-07-28 protocol): the server answers the first call with `input_required` and a form, "Permanently delete the note "…"? This cannot be undone." The client shows it to the user and retries the same call with the answer. Only an accepted form with the box ticked deletes the note. **The model can't answer the form for the user**, so even a model that passes `confirm: true` can't skip it (a test proves this).
+2. **A client without forms** (for example a client still on the 2025 protocol): a two-call fallback. The first call deletes nothing and returns `needsConfirmation: true` with the note's title, so the model shows the user which note it is and asks. Only a second call with `confirm: true` deletes it.
+
+How the server knows which path to use: since 2026-07-28, every request carries the client's capabilities in its `_meta` envelope, so a stateless server can check per request. A 2025-era client sends no envelope, and a stateless server has no session to look its capabilities up in, so it gets the fallback.
+
+**Its limit:** in the fallback, a model could set `confirm: true` without really asking. Step 16 replaces it with a confirmation sealed by HMAC and bound to the company, user, tool and arguments.
+
+Checked on the live server with two real clients: the 2025 client got `needsConfirmation` first and deleted only on the second call; the 2026-07-28 client was shown the form and deleted only after accepting it.
 
 ## How to run
 
@@ -44,10 +57,11 @@ To use your own account, create a namespace with `npx wrangler kv namespace crea
 
 ## Tests
 
-`npm test`: **8 passed, 0 failed** (1 December 2026). `npm run typecheck` passes.
+`npm test`: **12 passed, 0 failed** (1 December 2026, after adding the delete confirmation). `npm run typecheck` passes.
 
 - Design: exactly four tools, each with a description, `title`, `readOnlyHint` and `destructiveHint`; the right ones read-only or destructive.
 - Behaviour: create → get → list → delete; tag filter; cursor paging (2 + 2 of 4 notes); a second client sees the note (KV, not memory).
+- Delete confirmation: the fallback deletes nothing on the first call and deletes on `confirm: true`; with a form, accepting deletes, declining deletes nothing even when the model passed `confirm: true`, and accepting with the box unticked deletes nothing.
 - Errors: a missing note returns a recoverable error pointing to `list_notes`; five kinds of invalid input are rejected and nothing reaches KV.
 - Bad tool: it isn't on the deployed server, it accepts an empty save, returns no ID, and gives an opaque error for a typo.
 
@@ -73,7 +87,8 @@ Results:
 | 2 | ✅ `list_notes`: "Listing sales representatives' account notes", 1 note | |
 | 3 | ✅ `list_notes` with `tag: complaint`: "0 complaint notes" | |
 | 4 | ✅ `get_note`: went straight to `get_note` with the ID it already had from prompt 2, no extra `list_notes` | |
-| 5 | ✅ `delete_note`: "Permanently deleted specified account note". ⚠️ **It did not ask me to confirm** | |
+| 5 | ✅ `delete_note`: "Permanently deleted specified account note". ⚠️ **It did not ask me to confirm** (before the fix, version `ee314c00`; see "The change I made") | |
+| 5 (after the fix) | | |
 
 - [ ] claude.ai / Claude Desktop → `claude.png`
 - [x] ChatGPT (custom MCP server) → `chatgpt.png` (create), `chatgpt-2-list.png`, `chatgpt-3-filter-and-get.png`, `chatgpt-4-delete.png`
@@ -82,7 +97,7 @@ Results:
 
 - It picked the right tool for all five prompts. The tool descriptions came through: its progress lines ("Listing sales representatives' account notes", "Permanently deleted specified account note") paraphrase my descriptions.
 - It added the real date ("Friday, December 4, 2026") to the note body by itself. Fine here, but a reminder that the model, not my server, decides what goes into the arguments.
-- **`destructiveHint: true` did not make ChatGPT ask before deleting.** Annotations are hints that a host *may* use, not a guarantee. A real confirmation needs the server to ask, through elicitation, which is what step 16 adds.
+- **`destructiveHint: true` did not make ChatGPT ask before deleting.** Annotations are hints that a host *may* use, not a guarantee. So I made the server ask (see "The change I made").
 
 ## What I'd do differently
 

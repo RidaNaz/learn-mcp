@@ -6,9 +6,27 @@ import { buildBadServer } from "../src/bad-tool";
 
 type ToolResult = Awaited<ReturnType<Client["callTool"]>>;
 
-/** A real MCP client whose HTTP calls go straight into our Worker. */
-async function connect(): Promise<Client> {
-  const client = new Client({ name: "step-02-test", version: "1.0.0" });
+type ElicitAnswer = {
+  action: "accept" | "decline" | "cancel";
+  content?: Record<string, string | number | boolean | string[]>;
+};
+
+/**
+ * A real MCP client whose HTTP calls go straight into our Worker.
+ *
+ * Without `answerForm` it speaks the 2025 protocol (the SDK's default) and
+ * can't show forms. With `answerForm` it speaks 2026-07-28, declares
+ * form-mode elicitation on every request, and answers each confirmation
+ * form the way a user would.
+ */
+async function connect(answerForm?: () => ElicitAnswer): Promise<Client> {
+  const client = new Client(
+    { name: "step-02-test", version: "1.0.0" },
+    answerForm
+      ? { capabilities: { elicitation: { form: {} } }, versionNegotiation: { mode: { pin: "2026-07-28" } } }
+      : undefined,
+  );
+  if (answerForm) client.setRequestHandler("elicitation/create", async () => answerForm());
   const transport = new StreamableHTTPClientTransport(new URL("http://localhost/mcp"), {
     // A real client always sends Host; the handler checks it (DNS-rebinding protection).
     fetch: (input, init) => {
@@ -72,8 +90,8 @@ describe("notes tools: behaviour", () => {
     const listed = await client.callTool({ name: "list_notes", arguments: {} });
     expect(data<{ notes: Array<{ id: string }> }>(listed).notes.map((n) => n.id)).toEqual([created.id]);
 
-    const del = await client.callTool({ name: "delete_note", arguments: { id: created.id } });
-    expect(data(del)).toEqual({ deleted: true, id: created.id });
+    const del = await client.callTool({ name: "delete_note", arguments: { id: created.id, confirm: true } });
+    expect(data<{ deleted: boolean }>(del).deleted).toBe(true);
 
     const after = await client.callTool({ name: "list_notes", arguments: {} });
     expect(data<{ notes: unknown[] }>(after).notes).toHaveLength(0);
@@ -106,6 +124,57 @@ describe("notes tools: behaviour", () => {
     const got = await b.callTool({ name: "get_note", arguments: { id: created.id } });
     expect(got.isError).toBeFalsy();
     expect(await env.NOTES.get(`note:${created.id}`)).not.toBeNull();
+  });
+});
+
+describe("delete_note always asks the user first", () => {
+  const exists = async (id: string) => (await env.NOTES.get(`note:${id}`)) !== null;
+
+  it("fallback (no elicitation): the first call deletes nothing and asks for confirmation", async () => {
+    const client = await connect();
+    const { id } = await createNote(client, { title: "Keep me", body: "x", customer: "Karachi Foods" });
+
+    const first = await client.callTool({ name: "delete_note", arguments: { id } });
+    expect(first.isError).toBeFalsy();
+    expect(data(first)).toMatchObject({ deleted: false, needsConfirmation: true, title: "Keep me" });
+    expect(text(first)).toContain("ask them to confirm");
+    expect(await exists(id)).toBe(true);
+
+    const second = await client.callTool({ name: "delete_note", arguments: { id, confirm: true } });
+    expect(data(second)).toMatchObject({ deleted: true, id });
+    expect(await exists(id)).toBe(false);
+  });
+
+  it("elicitation: the user sees a form and accepting it deletes the note", async () => {
+    let shown = 0;
+    const client = await connect(() => {
+      shown++;
+      return { action: "accept", content: { confirm: true } };
+    });
+    const { id } = await createNote(client, { title: "Old note", body: "x" });
+
+    const r = await client.callTool({ name: "delete_note", arguments: { id } });
+    expect(shown).toBe(1);
+    expect(data(r)).toMatchObject({ deleted: true, id });
+    expect(await exists(id)).toBe(false);
+  });
+
+  it("elicitation: declining the form deletes nothing, even if the model passed confirm: true", async () => {
+    const client = await connect(() => ({ action: "decline" }));
+    const { id } = await createNote(client, { title: "Important", body: "x" });
+
+    const r = await client.callTool({ name: "delete_note", arguments: { id, confirm: true } });
+    expect(data(r)).toMatchObject({ deleted: false, cancelled: true });
+    expect(await exists(id)).toBe(true);
+  });
+
+  it("elicitation: accepting with the box unticked deletes nothing", async () => {
+    const client = await connect(() => ({ action: "accept", content: { confirm: false } }));
+    const { id } = await createNote(client, { title: "Unsure", body: "x" });
+
+    const r = await client.callTool({ name: "delete_note", arguments: { id } });
+    expect(data(r)).toMatchObject({ deleted: false, cancelled: true });
+    expect(await exists(id)).toBe(true);
   });
 });
 

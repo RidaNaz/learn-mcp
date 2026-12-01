@@ -1,4 +1,10 @@
-import { McpServer } from "@modelcontextprotocol/server";
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  McpServer,
+  acceptedContent,
+  inputRequired,
+  type ServerContext,
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { NOTE_TAGS, deleteNote, getNote, listNotes, newNoteId, putNote, type Note } from "./notes-store";
 
@@ -16,6 +22,26 @@ const noteSummary = z.object({
   createdAt: z.string(),
 });
 const fullNote = noteSummary.extend({ body: z.string() });
+
+/** The form the user sees before a note is deleted. */
+const deleteConfirmation = z.object({
+  confirm: z.boolean().describe("Yes, permanently delete this note"),
+});
+
+/**
+ * Did the client say, on this request, that it can show the user a form
+ * (form-mode elicitation)? Since 2026-07-28 every request carries its
+ * client's capabilities in `_meta`, so there is no session to remember.
+ *
+ * A client still on the 2025 protocol sends no envelope. This server is
+ * stateless, so it has no session where that client's capabilities were
+ * stored, and such clients get the two-call fallback instead of a form.
+ */
+function canElicit(ctx: ServerContext): boolean {
+  const envelope = ctx.mcpReq.envelope as Record<string, unknown> | undefined;
+  const caps = envelope?.[CLIENT_CAPABILITIES_META_KEY] as { elicitation?: unknown } | undefined;
+  return caps?.elicitation !== undefined;
+}
 
 /** A recoverable error: the model reads the message and can try again. */
 function toolError(message: string) {
@@ -106,15 +132,72 @@ export function buildServer(kv: KVNamespace): McpServer {
     {
       title: "Delete an account note",
       description:
-        "Permanently delete one account note by its ID. This cannot be undone. Use it only when the user clearly asks to delete or remove a specific note; if you are not sure which note they mean, call list_notes first and confirm with the user.",
-      inputSchema: z.object({ id: noteId }),
-      outputSchema: z.object({ deleted: z.literal(true), id: z.string() }),
+        "Permanently delete one account note by its ID. This cannot be undone, so the user is always asked to confirm first: either the app shows them a confirmation form, or this tool returns `needsConfirmation` and deletes nothing until it is called again with `confirm: true` after the user has agreed in the conversation. Use it only when the user asks to delete or remove a specific note.",
+      inputSchema: z.object({
+        id: noteId,
+        confirm: z
+          .boolean()
+          .optional()
+          .describe("Set to true only after the user has explicitly confirmed this deletion in the conversation. Leave it out on the first call."),
+      }),
+      outputSchema: z.object({
+        deleted: z.boolean(),
+        id: z.string(),
+        title: z.string().optional(),
+        needsConfirmation: z.boolean().optional(),
+        cancelled: z.boolean().optional(),
+      }),
       annotations: { title: "Delete an account note", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    async ({ id }) => {
-      const deleted = await deleteNote(kv, id);
-      if (!deleted) return toolError(`No note has the ID '${id}', so nothing was deleted. Call list_notes to see the IDs that exist.`);
-      return { content: [{ type: "text", text: `Deleted note ${id}.` }], structuredContent: { deleted: true as const, id } };
+    async ({ id, confirm }, ctx) => {
+      // Look the note up first, so the user confirms something real and named.
+      const note = await getNote(kv, id);
+      if (!note) return toolError(`No note has the ID '${id}', so nothing was deleted. Call list_notes to see the IDs that exist.`);
+      const label = `"${note.title}"${note.customer ? ` (${note.customer})` : ""}`;
+
+      if (canElicit(ctx)) {
+        // Path 1, the client can show a form: the server asks the user directly,
+        // and the model can't answer for them. Stateless (2026-07-28): we return
+        // `input_required`, and the client retries this same call with the answer.
+        const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", deleteConfirmation);
+        if (answer?.confirm !== true) {
+          if (ctx.mcpReq.inputResponses?.confirm !== undefined) {
+            // The user saw the form and declined, cancelled or unticked the box.
+            return {
+              content: [{ type: "text", text: `Not deleted: the user did not confirm deleting note ${id} ${label}.` }],
+              structuredContent: { deleted: false, id, title: note.title, cancelled: true },
+            };
+          }
+          return inputRequired({
+            inputRequests: {
+              confirm: inputRequired.elicit({
+                message: `Permanently delete the note ${label}? This cannot be undone.`,
+                requestedSchema: deleteConfirmation,
+              }),
+            },
+          });
+        }
+      } else if (confirm !== true) {
+        // Path 2, the fallback for clients without elicitation: a plain two-call
+        // confirmation. Nothing is deleted until the model calls again with
+        // confirm: true. The model could skip asking, so step 16 replaces this
+        // with a sealed, user-bound confirmation.
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Not deleted yet. Note ${id} ${label} will be permanently deleted. Show the user which note this is and ask them to confirm; if they agree, call delete_note again with confirm: true.`,
+            },
+          ],
+          structuredContent: { deleted: false, id, title: note.title, needsConfirmation: true },
+        };
+      }
+
+      await deleteNote(kv, id);
+      return {
+        content: [{ type: "text", text: `Deleted note ${id} ${label}.` }],
+        structuredContent: { deleted: true, id, title: note.title },
+      };
     },
   );
 
