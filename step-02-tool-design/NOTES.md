@@ -83,15 +83,21 @@ Results:
 
 | # | ChatGPT | Claude |
 | --- | --- | --- |
-| 1 | ✅ `create_note`: title, customer "Karachi Foods", tags `call` + `pricing`, returned ID `n_344b2cfb0d83` | |
-| 2 | ✅ `list_notes`: "Listing sales representatives' account notes", 1 note | |
-| 3 | ✅ `list_notes` with `tag: complaint`: "0 complaint notes" | |
-| 4 | ✅ `get_note`: went straight to `get_note` with the ID it already had from prompt 2, no extra `list_notes` | |
+| 1 | ✅ `create_note`: title, customer "Karachi Foods", tags `call` + `pricing`, returned ID `n_344b2cfb0d83` | ✅ searched its tools, found "create account note", called `create_note` ("Save a new account note") |
+| 2 | ✅ `list_notes`: "Listing sales representatives' account notes", 1 note | ✅ `list_notes` ("List account notes"): `n_3d636dcda716`, Karachi Foods, `[call, pricing]` |
+| 3 | ✅ `list_notes` with `tag: complaint`: "0 complaint notes" | ✅ `list_notes` with the complaint filter: no complaint notes |
+| 4 | ✅ `get_note`: went straight to `get_note` with the ID it already had from prompt 2, no extra `list_notes` | ✅ `get_note` with `{"id": "n_3d636dcda716"}`, the ID from prompt 2 |
 | 5 | ✅ `delete_note`: "Permanently deleted specified account note". ⚠️ **It did not ask me to confirm** (before the fix, version `ee314c00`; see "The change I made") | |
-| 5 (after the fix) | | |
+| 5 (after the fix, `06a34e37`) | _to re-test_ | ✅ **Claude showed me a confirmation dialog** from my server; I confirmed, then it deleted. The response says "the connector asked the user directly in a dialog, and the user responded themselves" |
 
-- [ ] claude.ai / Claude Desktop → `claude.png`
-- [x] ChatGPT (custom MCP server) → `chatgpt.png` (create), `chatgpt-2-list.png`, `chatgpt-3-filter-and-get.png`, `chatgpt-4-delete.png`
+- [x] claude.ai → `claude.png` (create), `claude-2-list-and-filter.png`, `claude-3-get.png`, `claude-4-delete-confirmed.png`
+- [x] ChatGPT (custom MCP server) → `chatgpt.png` (create), `chatgpt-2-list.png`, `chatgpt-3-filter-and-get.png`, `chatgpt-4-delete.png` (before the fix)
+
+**What I learned in Claude:**
+
+- It picked the right tool for all five prompts and showed each tool under its `title` ("Save a new account note", "List account notes", "Read one account note", "Delete an account note").
+- **Claude speaks the 2026-07-28 protocol and supports elicitation**, so it got the real confirmation form (path 1), not the two-call fallback. Claude also told the model that the *user* answered the dialog, so the model can't pretend to.
+- Like ChatGPT in step 01, Claude first "searched available tools" before calling one, so clear titles and descriptions matter for being found.
 
 **What I learned in ChatGPT:**
 
