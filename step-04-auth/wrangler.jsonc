@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live for grading.
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  // The day this step was created. Node.js compatibility is on by default
+  // for dates from 2026-08-04, so there is no nodejs_compat flag.
+  "compatibility_date": "2026-12-03",
+  "observability": { "enabled": true },
+  // Notes live in Workers KV, readable by every copy of the Worker.
+  // A namespace ID is not a secret: it only works inside this Cloudflare account.
+  "kv_namespaces": [{ "binding": "NOTES", "id": "6706a0c5bb43450abbb676e1983103f4" }],
+  // D1 holds auth data only: users, sessions, companies, members, OAuth clients and keys.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "auth-step-04",
+      "database_id": "cca533c3-3e8f-4f35-a8bb-5b84c2f0a766",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Public settings. The signing secret is NOT here: it's set with
+  // `wrangler secret put BETTER_AUTH_SECRET` (and .dev.vars locally).
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-04.ridanaz.workers.dev"
+  }
+}
