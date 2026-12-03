@@ -105,7 +105,21 @@ Five tests, in one new chat, in order:
 
 **Something the prompt caught:** the complaint summary found **two identical Lahore Traders notes** (`n_6045bdf1923e`, `n_ae3c04c152d1`). I had saved the same note once from ChatGPT and once from Claude, and both clients share one KV namespace, because this step has no sign-in yet. Step 04 adds sign-in and keys every note by company and user (`org:<orgId>:user:<userId>:note:…`), so each person sees only their own notes.
 - [x] **ChatGPT** (3 December 2026) → `chatgpt.png`, `chatgpt-2.png`, `chatgpt-3.png`
-- [ ] **MCP Inspector**, for the resource and the prompt that ChatGPT doesn't show → `inspector-resource.png`, `inspector-prompt.png`
+- [x] **Claude's + menu** → `claude-5.png`: under **Plugins**, Claude lists my prompt **"Summarize account notes"** but **no note titles**, so claude.ai shows MCP **prompts** but doesn't offer my **resources** for attaching (3 December 2026)
+- [x] **MCP Inspector** (v2.17.0, connected over Streamable HTTP, protocol 2025-11-25) → `inspector.png`, `inspector-2.png`, `inspector-3.png`:
+  - `resources/list` returns **every note as a resource**: four `note://n_…` entries, each with its title as `name`/`title`, "customer · tags" as its description, and `text/markdown`
+  - `resources/templates/list` returns my **`note://{id}`** template, titled "Account note"
+  - `resources/read` (returning the note as Markdown) is proven by the tests and the live smoke test above
+
+**Where resources and prompts show up today:**
+
+| | Tools | Prompt `summarize_notes` | Resources `note://{id}` |
+| --- | --- | --- | --- |
+| claude.ai | ✅ | ✅ in **+ → Plugins**, with a dialog for the `tag` argument | ❌ not offered for attaching |
+| ChatGPT | ✅ | ❌ | ❌ |
+| MCP Inspector | ✅ | ✅ | ✅ list, template and read |
+
+So in both chat clients today, the notes are reached through **tools**, and the **prompt** only through Claude. That supports two design choices: keeping `list_notes`/`get_note` as tools beside the resources, and moving reusable procedures to skills in step 10. Resources still matter, because step 9's widgets (`ui://`) and step 10's skills (`skill://`) are both served as resources.
 
 **How ChatGPT shows resources and prompts today: it doesn't.**
 
