@@ -82,6 +82,16 @@ To use your own account: `npx wrangler kv namespace create notes-step-03`, then 
 
 What to show: a note **attached as a resource**, and the **prompt being run**.
 
+Five tests, in one new chat, in order:
+
+| # | What I do | What I type | Expected |
+| --- | --- | --- | --- |
+| 1 | Setup: save two notes | "Save a note: called Ali at Karachi Foods, he wants a price list on Friday. Tag it call and pricing." then "Save a note: Lahore Traders complained their last delivery was 3 days late. Tag it complaint." | `create_note` twice (tools, as in step 02) |
+| 2 | **Attach a resource**: from the **+** menu, pick the note "…Karachi Foods…" under the Stockroom connector | "What did Ali ask for in the attached note?" | Claude answers from the **attached note** (`note://…`) without calling `get_note` |
+| 3 | **Run the prompt** with no tag: pick **Summarize account notes** from the **+** or **/** menu | _(just send it)_ | The prompt's message appears; the model calls `list_notes`, then `get_note`, and summarizes by customer with follow-ups |
+| 4 | **Run the prompt with a tag**: pick it again and enter `complaint` | _(send)_ | Only the Lahore Traders complaint is summarized (`list_notes` with `tag: complaint`) |
+| 5 | Tool vs resource check, no attachment | "Read me the Karachi Foods note." | The **model** fetches it with `list_notes` → `get_note`: the same data, but chosen by the model, not attached by me |
+
 - [ ] **claude.ai / Claude Desktop** → `claude.png` (attach a note from the connector's menu) and `claude-2-prompt.png` (run `summarize_notes`)
 - [ ] **ChatGPT** → `chatgpt.png`: record here how ChatGPT shows resources and prompts today; if it doesn't, use the MCP Inspector → `inspector.png`
 
