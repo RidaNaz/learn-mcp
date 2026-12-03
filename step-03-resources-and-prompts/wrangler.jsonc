@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live for grading.
+  "name": "learn-mcp-step-03",
+  "main": "src/index.ts",
+  // The day this step was created. Node.js compatibility is on by default
+  // for dates from 2026-08-04, so there is no nodejs_compat flag.
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // Notes live in Workers KV, readable by every copy of the Worker.
+  // A namespace ID is not a secret: it only works inside this Cloudflare account.
+  "kv_namespaces": [{ "binding": "NOTES", "id": "2349753e5176418cbbc8090d6181f032" }]
+}
