@@ -90,8 +90,8 @@ Results:
 | 5 | ✅ `delete_note`: "Permanently deleted specified account note". ⚠️ **It did not ask me to confirm** (before the fix, version `ee314c00`; see "The change I made") | |
 | 5 (after the fix, `06a34e37`) | ✅ re-tested in a new chat: ChatGPT asked me to confirm before deleting, and deleted only after I agreed | ✅ **Claude showed me a confirmation dialog** from my server; I confirmed, then it deleted. The response says "the connector asked the user directly in a dialog, and the user responded themselves" |
 
-- [x] claude.ai → `claude.png` (create), `claude-2-list-and-filter.png`, `claude-3-get.png`, `claude-4-delete-confirmed.png`
-- [x] ChatGPT (custom MCP server) → `chatgpt.png` (create), `chatgpt-2-list.png`, `chatgpt-3-filter-and-get.png`, `chatgpt-4-delete.png` (before the fix; the re-test after the fix asked me first, as in the table)
+- [x] claude.ai → `claude.png` (prompt 1, create), `claude-2.png` (prompts 2–3, list and complaint filter), `claude-3.png` (prompt 4, get), `claude-4.png` (prompt 5 after the fix: the confirmation dialog, then the delete)
+- [x] ChatGPT (custom MCP server) → `chatgpt.png` (prompt 1, create), `chatgpt-2.png` (prompt 2, list), `chatgpt-3.png` (prompts 3–4, complaint filter and get), `chatgpt-4.png` (prompt 5 **before** the fix, deleting without asking; the re-test after the fix asked me first, as in the table)
 
 **What I learned in Claude:**
 

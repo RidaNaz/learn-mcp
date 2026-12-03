@@ -80,59 +80,44 @@ To use your own account: `npx wrangler kv namespace create notes-step-03`, then 
 
 ## Client testing
 
-What to show: a note **attached as a resource**, and the **prompt being run**.
+The step asks to show **a note attached as a resource** and **the prompt being run**. I ran five tests in claude.ai and ChatGPT on 3 December 2026, then used the MCP Inspector for what neither client can show.
 
-Five tests, in one new chat, in order:
+### Evidence (one screenshot per claim)
 
-| # | What I do | What I type | Expected |
-| --- | --- | --- | --- |
-| 1 | Setup: save two notes | "Save a note: called Ali at Karachi Foods, he wants a price list on Friday. Tag it call and pricing." then "Save a note: Lahore Traders complained their last delivery was 3 days late. Tag it complaint." | `create_note` twice (tools, as in step 02) |
-| 2 | **Attach a resource**: from the **+** menu, pick the note "…Karachi Foods…" under the Stockroom connector | "What did Ali ask for in the attached note?" | Claude answers from the **attached note** (`note://…`) without calling `get_note` |
-| 3 | **Run the prompt** with no tag: pick **Summarize account notes** from the **+** or **/** menu | _(just send it)_ | The prompt's message appears; the model calls `list_notes`, then `get_note`, and summarizes by customer with follow-ups |
-| 4 | **Run the prompt with a tag**: pick it again and enter `complaint` | _(send)_ | Only the Lahore Traders complaint is summarized (`list_notes` with `tag: complaint`) |
-| 5 | Tool vs resource check, no attachment | "Read me the Karachi Foods note." | The **model** fetches it with `list_notes` → `get_note`: the same data, but chosen by the model, not attached by me |
-
-- [x] **claude.ai** (3 December 2026) → `claude.png`, `claude-2.png`, `claude-3.png`, `claude-4.png`
-
-**Claude results:**
-
-| # | Result in Claude |
+| File | What it proves |
 | --- | --- |
-| 1 | ✅ Searched its tools, then `create_note` twice: "Call with Ali – price list due Friday" and "Late delivery complaint – 3 days" (`claude.png`) |
-| 2 | ⚠️ Not attached: I asked about "the attached note" without attaching one, and Claude said honestly that it didn't see an attachment and answered from the note it had just saved (`claude-2.png`) |
-| 3–4 | ✅ **The prompt works.** Picking `summarize_notes` from the **+** menu opened a dialog built from my server's definition ("Enter prompt inputs", its description, and the optional **Tag** field with my hint "e.g. 'complaint'"). With `complaint`, Claude attached the prompt text (`summarize_notes_text`), then called `list_notes` and `get_note` twice and summarized by customer with the most urgent follow-ups (`claude-2.png`, `claude-3.png`) |
-| 5 | ✅ "Read me the Karachi Foods note." made the model call `get_note` itself and show the note (`claude-4.png`) |
+| `claude.png` | **Test 1 in Claude**: both notes saved with `create_note` ("Call with Ali – price list due Friday", "Late delivery complaint – 3 days") |
+| `claude-2.png` | **Test 2, then the prompt (test 4).** Asked about "the attached note" with nothing attached, Claude said honestly that it saw no attachment (claude.ai doesn't offer MCP resources for attaching). Then I ran `summarize_notes` with tag `complaint` from **+ → Plugins**: Claude attached the prompt text (`summarize_notes_text`) and called `list_notes` and `get_note` twice |
+| `claude-3.png` | **The prompt's result**: a summary of the complaint notes only (Lahore Traders) with the most urgent follow-up, and Claude spotting two duplicate notes |
+| `claude-4.png` | **Test 5, tool not resource**: "Read me the Karachi Foods note." made the model call `get_note` itself |
+| `chatgpt.png` | **Test 1 in ChatGPT**: both notes saved ("Both notes saved") |
+| `chatgpt-2.png` | **Test 2 in ChatGPT: not a resource.** ChatGPT answered "price list on Friday", but there is **no attachment and no tool call**: it remembered the note it saved one message earlier. ChatGPT's **+** menu offers no notes and no prompts, only the connector as a plugin |
+| `inspector.png` | The MCP Inspector connected to **my step 03 URL**, and `resources/list` returning every note as a `note://n_…` resource with title, description and `text/markdown` |
+| `inspector-2.png` | **A note read as a resource**: the Inspector CLI's `resources/read` for `note://n_24e913515887` returns the note as Markdown (title, customer, tags, date, text) |
 
-**Something the prompt caught:** the complaint summary found **two identical Lahore Traders notes** (`n_6045bdf1923e`, `n_ae3c04c152d1`). I had saved the same note once from ChatGPT and once from Claude, and both clients share one KV namespace, because this step has no sign-in yet. Step 04 adds sign-in and keys every note by company and user (`org:<orgId>:user:<userId>:note:…`), so each person sees only their own notes.
-- [x] **ChatGPT** (3 December 2026) → `chatgpt.png`, `chatgpt-2.png`, `chatgpt-3.png`
-- [x] **Claude's + menu** → `claude-5.png`: under **Plugins**, Claude lists my prompt **"Summarize account notes"** but **no note titles**, so claude.ai shows MCP **prompts** but doesn't offer my **resources** for attaching (3 December 2026)
-- [x] **MCP Inspector** (v2.17.0, connected over Streamable HTTP, protocol 2025-11-25) → `inspector.png`, `inspector-2.png`, `inspector-3.png`, `inspector-4.png` (the last shows the Inspector connected to my step 03 URL):
-  - `resources/list` returns **every note as a resource**: four `note://n_…` entries, each with its title as `name`/`title`, "customer · tags" as its description, and `text/markdown`
-  - `resources/templates/list` returns my **`note://{id}`** template, titled "Account note"
-  - `resources/read` (returning the note as Markdown) is proven by the tests and the live smoke test above
+### Results of the five tests
 
-**Where resources and prompts show up today:**
+| # | Test | Expected | Claude | ChatGPT |
+| --- | --- | --- | --- | --- |
+| 1 | Save two notes | `create_note` twice | ✅ | ✅ |
+| 2 | Attach a note as a resource, then ask about it | answer from the attachment | ❌ no way to attach in claude.ai | ❌ no way to attach |
+| 3 | Run the prompt with no tag | summary of all notes | not run separately | ❌ prompt not offered |
+| 4 | Run the prompt with tag `complaint` | complaint notes only | ✅ | ❌ prompt not offered |
+| 5 | "Read me the Karachi Foods note." | model calls `get_note` | ✅ | ✅ |
+
+**Where each primitive works today:**
 
 | | Tools | Prompt `summarize_notes` | Resources `note://{id}` |
 | --- | --- | --- | --- |
-| claude.ai | ✅ | ✅ in **+ → Plugins**, with a dialog for the `tag` argument | ❌ not offered for attaching |
+| claude.ai | ✅ | ✅ (+ → Plugins, with a dialog for `tag`) | ❌ not offered |
 | ChatGPT | ✅ | ❌ | ❌ |
 | MCP Inspector | ✅ | ✅ | ✅ list, template and read |
 
-So in both chat clients today, the notes are reached through **tools**, and the **prompt** only through Claude. That supports two design choices: keeping `list_notes`/`get_note` as tools beside the resources, and moving reusable procedures to skills in step 10. Resources still matter, because step 9's widgets (`ui://`) and step 10's skills (`skill://`) are both served as resources.
+### What I learned
 
-**How ChatGPT shows resources and prompts today: it doesn't.**
-
-| # | Result in ChatGPT |
-| --- | --- |
-| 1 | ✅ `create_note` twice: "Both notes saved" (`chatgpt.png`) |
-| 2 | ❌ **No way to attach a note.** The **+** menu lists the connector only as a plugin, "Stockroom Step 03", next to GitHub and Gmail, with **no notes and no "Summarize account notes"** (`chatgpt-3.png`). Mentioning the connector and asking "What did Ali ask for…" made the **model** call `get_note` ("Retrieved account note details"), so it's a **tool call, not an attached resource** (`chatgpt-2.png`) |
-| 3–4 | ❌ The prompt isn't offered anywhere in ChatGPT |
-| 5 | ✅ The model fetches notes with its tools, as in step 02 |
-
-My first try at test 2 looked like it worked: ChatGPT answered "price list on Friday". But it had **no attachment and no tool call**; it just remembered the note it had saved one message earlier. Checking *how* an answer was produced, not only *what* it says, is what caught it.
-
-**Why this matters for the design:** ChatGPT only uses an MCP server's **tools**. That's why my notes stay reachable as tools too (`list_notes`, `get_note`), not only as resources, so every client can read them. It's also why step 10 serves skills over MCP rather than relying on prompts.
+- **Test 2 failed because of the clients, not the server.** Neither chat client lets a user attach an MCP resource today; the Inspector proves the server serves them correctly. So my notes stay reachable as **tools** too (`list_notes`, `get_note`), which every client uses, and reusable procedures move to **skills** in step 10. Resources still matter: step 9's widgets (`ui://`) and step 10's skills (`skill://`) are served as resources.
+- **Check *how* an answer was produced, not only *what* it says.** My first ChatGPT try at test 2 answered "price list on Friday", but there was no attachment and no tool call: it just remembered the note it had saved a message earlier. In Claude, I asked about "the attached note" without attaching one, and Claude said honestly that it saw no attachment.
+- **The prompt caught a data problem:** the complaint summary found two identical Lahore Traders notes (`n_6045bdf1923e`, `n_ae3c04c152d1`). I had saved the note once from each client, and both share one KV namespace because this step has no sign-in. Step 04 fixes that by keying every note by company and user (`org:<orgId>:user:<userId>:note:…`).
 
 ## What I'd do differently
 
