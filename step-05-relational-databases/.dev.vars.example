@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+# Generate a secret with: npx auth secret   (or any 32+ random bytes)
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+# Local dev URL; production uses the value in wrangler.jsonc vars.
+BETTER_AUTH_URL=http://localhost:8787
+# Neon, as the READ-ONLY app_reader role, on your dev branch.
+# Don't type it: `npm run db:app-url` writes this line for you.
+DATABASE_URL=postgresql://app_reader:replace-me@ep-your-endpoint.region.aws.neon.tech/neondb?sslmode=require
