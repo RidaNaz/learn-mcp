@@ -93,9 +93,21 @@ Five tests, in one new chat, in order:
 | 5 | Tool vs resource check, no attachment | "Read me the Karachi Foods note." | The **model** fetches it with `list_notes` → `get_note`: the same data, but chosen by the model, not attached by me |
 
 - [ ] **claude.ai / Claude Desktop** → `claude.png` (attach a note from the connector's menu) and `claude-2-prompt.png` (run `summarize_notes`)
-- [ ] **ChatGPT** → `chatgpt.png`: record here how ChatGPT shows resources and prompts today; if it doesn't, use the MCP Inspector → `inspector.png`
+- [x] **ChatGPT** (3 December 2026) → `chatgpt.png`, `chatgpt-2-connector-tools.png`, `chatgpt-3-no-resources-or-prompts.png`
+- [ ] **MCP Inspector**, for the resource and the prompt that ChatGPT doesn't show → `inspector-resource.png`, `inspector-prompt.png`
 
-_(Fill in what each client showed.)_
+**How ChatGPT shows resources and prompts today: it doesn't.**
+
+| # | Result in ChatGPT |
+| --- | --- |
+| 1 | ✅ `create_note` twice: "Both notes saved" (`chatgpt.png`) |
+| 2 | ❌ **No way to attach a note.** The **+** menu lists the connector only as a plugin, "Stockroom Step 03", next to GitHub and Gmail, with **no notes and no "Summarize account notes"** (`chatgpt-3-no-resources-or-prompts.png`). Mentioning the connector and asking "What did Ali ask for…" made the **model** call `get_note` ("Retrieved account note details"), so it's a **tool call, not an attached resource** (`chatgpt-2-connector-tools.png`) |
+| 3–4 | ❌ The prompt isn't offered anywhere in ChatGPT |
+| 5 | ✅ The model fetches notes with its tools, as in step 02 |
+
+My first try at test 2 looked like it worked: ChatGPT answered "price list on Friday". But it had **no attachment and no tool call**; it just remembered the note it had saved one message earlier. Checking *how* an answer was produced, not only *what* it says, is what caught it.
+
+**Why this matters for the design:** ChatGPT only uses an MCP server's **tools**. That's why my notes stay reachable as tools too (`list_notes`, `get_note`), not only as resources, so every client can read them. It's also why step 10 serves skills over MCP rather than relying on prompts.
 
 ## What I'd do differently
 
