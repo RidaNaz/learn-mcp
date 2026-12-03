@@ -92,8 +92,19 @@ Five tests, in one new chat, in order:
 | 4 | **Run the prompt with a tag**: pick it again and enter `complaint` | _(send)_ | Only the Lahore Traders complaint is summarized (`list_notes` with `tag: complaint`) |
 | 5 | Tool vs resource check, no attachment | "Read me the Karachi Foods note." | The **model** fetches it with `list_notes` → `get_note`: the same data, but chosen by the model, not attached by me |
 
-- [ ] **claude.ai / Claude Desktop** → `claude.png` (attach a note from the connector's menu) and `claude-2-prompt.png` (run `summarize_notes`)
-- [x] **ChatGPT** (3 December 2026) → `chatgpt.png`, `chatgpt-2-connector-tools.png`, `chatgpt-3-no-resources-or-prompts.png`
+- [x] **claude.ai** (3 December 2026) → `claude.png`, `claude-2.png`, `claude-3.png`, `claude-4.png`
+
+**Claude results:**
+
+| # | Result in Claude |
+| --- | --- |
+| 1 | ✅ Searched its tools, then `create_note` twice: "Call with Ali – price list due Friday" and "Late delivery complaint – 3 days" (`claude.png`) |
+| 2 | ⚠️ Not attached: I asked about "the attached note" without attaching one, and Claude said honestly that it didn't see an attachment and answered from the note it had just saved (`claude-2.png`) |
+| 3–4 | ✅ **The prompt works.** Picking `summarize_notes` from the **+** menu opened a dialog built from my server's definition ("Enter prompt inputs", its description, and the optional **Tag** field with my hint "e.g. 'complaint'"). With `complaint`, Claude attached the prompt text (`summarize_notes_text`), then called `list_notes` and `get_note` twice and summarized by customer with the most urgent follow-ups (`claude-2.png`, `claude-3.png`) |
+| 5 | ✅ "Read me the Karachi Foods note." made the model call `get_note` itself and show the note (`claude-4.png`) |
+
+**Something the prompt caught:** the complaint summary found **two identical Lahore Traders notes** (`n_6045bdf1923e`, `n_ae3c04c152d1`). I had saved the same note once from ChatGPT and once from Claude, and both clients share one KV namespace, because this step has no sign-in yet. Step 04 adds sign-in and keys every note by company and user (`org:<orgId>:user:<userId>:note:…`), so each person sees only their own notes.
+- [x] **ChatGPT** (3 December 2026) → `chatgpt.png`, `chatgpt-2.png`, `chatgpt-3.png`
 - [ ] **MCP Inspector**, for the resource and the prompt that ChatGPT doesn't show → `inspector-resource.png`, `inspector-prompt.png`
 
 **How ChatGPT shows resources and prompts today: it doesn't.**
@@ -101,7 +112,7 @@ Five tests, in one new chat, in order:
 | # | Result in ChatGPT |
 | --- | --- |
 | 1 | ✅ `create_note` twice: "Both notes saved" (`chatgpt.png`) |
-| 2 | ❌ **No way to attach a note.** The **+** menu lists the connector only as a plugin, "Stockroom Step 03", next to GitHub and Gmail, with **no notes and no "Summarize account notes"** (`chatgpt-3-no-resources-or-prompts.png`). Mentioning the connector and asking "What did Ali ask for…" made the **model** call `get_note` ("Retrieved account note details"), so it's a **tool call, not an attached resource** (`chatgpt-2-connector-tools.png`) |
+| 2 | ❌ **No way to attach a note.** The **+** menu lists the connector only as a plugin, "Stockroom Step 03", next to GitHub and Gmail, with **no notes and no "Summarize account notes"** (`chatgpt-3.png`). Mentioning the connector and asking "What did Ali ask for…" made the **model** call `get_note` ("Retrieved account note details"), so it's a **tool call, not an attached resource** (`chatgpt-2.png`) |
 | 3–4 | ❌ The prompt isn't offered anywhere in ChatGPT |
 | 5 | ✅ The model fetches notes with its tools, as in step 02 |
 
