@@ -106,7 +106,7 @@ Five tests, in one new chat, in order:
 **Something the prompt caught:** the complaint summary found **two identical Lahore Traders notes** (`n_6045bdf1923e`, `n_ae3c04c152d1`). I had saved the same note once from ChatGPT and once from Claude, and both clients share one KV namespace, because this step has no sign-in yet. Step 04 adds sign-in and keys every note by company and user (`org:<orgId>:user:<userId>:note:…`), so each person sees only their own notes.
 - [x] **ChatGPT** (3 December 2026) → `chatgpt.png`, `chatgpt-2.png`, `chatgpt-3.png`
 - [x] **Claude's + menu** → `claude-5.png`: under **Plugins**, Claude lists my prompt **"Summarize account notes"** but **no note titles**, so claude.ai shows MCP **prompts** but doesn't offer my **resources** for attaching (3 December 2026)
-- [x] **MCP Inspector** (v2.17.0, connected over Streamable HTTP, protocol 2025-11-25) → `inspector.png`, `inspector-2.png`, `inspector-3.png`:
+- [x] **MCP Inspector** (v2.17.0, connected over Streamable HTTP, protocol 2025-11-25) → `inspector.png`, `inspector-2.png`, `inspector-3.png`, `inspector-4.png` (the last shows the Inspector connected to my step 03 URL):
   - `resources/list` returns **every note as a resource**: four `note://n_…` entries, each with its title as `name`/`title`, "customer · tags" as its description, and `text/markdown`
   - `resources/templates/list` returns my **`note://{id}`** template, titled "Account note"
   - `resources/read` (returning the note as Markdown) is proven by the tests and the live smoke test above
