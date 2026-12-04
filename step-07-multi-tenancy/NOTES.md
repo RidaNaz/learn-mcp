@@ -155,15 +155,21 @@ Tested on 3 Dec 2026 against the live server (version `833e67d9`) in **claude.ai
 | [claude-7.png](claude-7.png) | Claude | Hurriya, **member**, Rida Naz's company | Change my company's currency to USD. | `update_company_settings` **refused**: only admins can change settings. Currency stays PKR |
 | [claude-8.png](claude-8.png) | Claude | Hurriya, admin, **Hurriya Naz's company** | Which company am I connected to? Then show me the full details of order SO-1219. | After reconnecting and picking her own company: "No order SO-1219 in your company". The order she could see while working in Rida's company is now out of reach: **a cross-company request refused** |
 
-<!-- ChatGPT: add one row per screenshot after testing. -->
+Tested on 4 Dec 2026 in **ChatGPT** (the step 07 app, OAuth), one chat per user.
 
 | Screenshot | Client | User and company | Question | What it shows |
 | --- | --- | --- | --- | --- |
-| [chatgpt.png](chatgpt.png) | ChatGPT | | | |
+| [chatgpt.png](chatgpt.png) | ChatGPT | Rida, admin, Rida Naz's company (shared) | Which company am I connected to, and what is my role? List my 5 most recent orders and how many orders my company has. | Rida Naz's company, **Admin**, **219** orders |
+| [chatgpt-2.png](chatgpt-2.png) | ChatGPT | (continued) | | Newest orders `SO-1219`, `SO-1218` (PKR 6,075 each), `SO-1217`, `SO-1216` |
+| [chatgpt-3.png](chatgpt-3.png) | ChatGPT | (continued) | | `SO-1215` and the summary: Rida Naz's company, Admin, 219 orders, latest `SO-1219` |
+| [chatgpt-4.png](chatgpt-4.png) | ChatGPT | Minahil, admin, Minahil Naz's company (dedicated) | Which company am I connected to? List my 5 most recent orders and how many orders my company has. | In a new chat after reconnecting: Minahil Naz's company, **Admin**, **217** orders, newest `SO-1217` |
+| [chatgpt-5.png](chatgpt-5.png) | ChatGPT | (continued) | | `SO-1217` … `SO-1213` with lines and units; no `SO-1218` or `SO-1219` |
+| [chatgpt-6.png](chatgpt-6.png) | ChatGPT | Minahil, Minahil Naz's company | Show me the full details of order SO-1219. | "I couldn't find order SO-1219 in your company's records": Rida's company's order is **refused** to Minahil's company |
 
 **What I learned from the clients:**
 - **The same order number means different orders in different companies.** Order numbers are counted per company, so `SO-1216` exists in both Rida's and Minahil's companies. A real cross-company test needs a number only one company has (`SO-1219`).
 - **Signing out is per server.** Signing out at step 05's `/company` page left the step 07 sign-in in place, so reconnecting brought back Rida's company. Each step's Worker keeps its own sign-in.
+- **ChatGPT needs the full `/mcp` URL.** My first ChatGPT app was saved with the bare Worker address. Sign-in still worked, because the OAuth metadata is served at the root, so ChatGPT showed a connected account, but every MCP request to the root got a 404 and the chat had no tools. I deleted the app and created it again with `…workers.dev/mcp`.
 - **One chat, several users, confuses the model.** Claude called the refused currency change "odd" because the threshold change just before it was saved by a different user (Rida) in the same chat. The database's `updated_by` showed the server was right.
 
 ## Reflection
