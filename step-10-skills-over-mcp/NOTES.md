@@ -116,3 +116,7 @@ All on the live server, 4 Dec 2026. I checked every figure against the live `ste
 (Link added after recording.)
 
 ## Reflection
+
+- **What I learned:** Skills say how to do a job with the tools, and because my server knows who is calling, it can serve each company its own playbook at the same URI. The company comes from the token, never from the request.
+- **What was hard and how I got past it:** Keeping admin-written text from acting as instructions, and proving no company can see another's playbook. I quoted each line as data under a clear heading, refused line breaks and markup, and tested skills/list, skills/get and resources/read across both tiers.
+- **What I will learn next on my own:** How each client approves and caches server skills as support rolls out, starting with ChatGPT's import of skills from an MCP server.
