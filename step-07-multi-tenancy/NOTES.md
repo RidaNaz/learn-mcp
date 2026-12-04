@@ -174,8 +174,6 @@ Tested on 4 Dec 2026 in **ChatGPT** (the step 07 app, OAuth), one chat per user.
 
 ## Reflection
 
-<!-- Write these three lines yourself, in your own words. -->
-
-- **What I learned:**
-- **What was hard and how I got past it:**
-- **What I will learn next on my own:**
+- **What I learned:** The tenant should be resolved once per request, and no tool should ever know which tier or database it's using.
+- **What was hard and how I got past it:** My first cross-tenant failures looked like leaks but were bugs in the tests. I learned to count before and after, and to restore changes in `finally`.
+- **What I will learn next on my own:** How to price and sell a dedicated tier to a real client, and what point-in-time restore costs on Neon.

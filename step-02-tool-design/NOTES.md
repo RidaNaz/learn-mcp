@@ -108,3 +108,9 @@ Results:
 ## What I'd do differently
 
 From step 01 I learned that ChatGPT prefers its built-in tools for generic asks, so this step's descriptions say *when* to use each tool ("after a sales call or meeting", "only when the user clearly asks to delete").
+
+## Reflection
+
+- **What I learned:** Annotations like `destructiveHint` are only hints, so anything that matters for safety has to be enforced by the server itself.
+- **What was hard and how I got past it:** ChatGPT deleted a note without asking me, so I moved the confirmation into the server with an elicitation form and a two-call fallback for older clients.
+- **What I will learn next on my own:** How elicitation support differs across MCP clients, and how to design for the ones that don't support it yet.

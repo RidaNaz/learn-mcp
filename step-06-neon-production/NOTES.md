@@ -185,3 +185,9 @@ Tested on 3 Dec 2026 against the live server (version `c47b9bcf`, and `3e6268ff`
 - **The per-company order number works across clients.** Two clients wrote one after the other and got `SO-1218` and `SO-1219`. Both orders stay on the live branch as test evidence.
 - **Claude needed the cursor in the text** (problem 5). After the fix (`3e6268ff`), Claude paged with the cursor ([claude-2.png](claude-2.png)): orders 6–10 of 219, the total now including the two test orders.
 - **Prices came only from the catalog:** Cooking oil 5L at 2,650 and Sugar 1kg at 155, as in `products.list_price`. Neither model sent or could change a price.
+
+## Reflection
+
+- **What I learned:** Row-level security only really protects data when it's forced, set per transaction, and proven with a data matrix and planted bugs.
+- **What was hard and how I got past it:** Claude couldn't page, because the cursor was only in the structured content. Putting the cursor in the text fixed it, which was the step 05 lesson again.
+- **What I will learn next on my own:** Connection pooling and Hyperdrive behaviour under load.

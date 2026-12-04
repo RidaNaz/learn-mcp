@@ -122,3 +122,9 @@ The step asks to show **a note attached as a resource** and **the prompt being r
 ## What I'd do differently
 
 I'd decide the primitive *before* writing code. Asking "who should control this, the model, the app or the user?" settled every case in the table above in a sentence.
+
+## Reflection
+
+- **What I learned:** Choosing between a tool, a resource and a prompt is really about who controls it: the model, the app or the user.
+- **What was hard and how I got past it:** Neither client lets a user attach a resource yet, so I kept the notes reachable as tools too, and checked how each answer was produced rather than only what it said.
+- **What I will learn next on my own:** How skills over MCP (step 10) replace prompts for reusable procedures.

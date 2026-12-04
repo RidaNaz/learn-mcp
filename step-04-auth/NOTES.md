@@ -199,3 +199,9 @@ On 3 December 2026 I tested the live server from claude.ai and ChatGPT with thre
 - **Both Claude and ChatGPT registered with CIMD** (a URL as the client ID), so DCR wasn't needed. Claude's connector dialog even detected it ("Use Claude's published identity: Detected").
 - **The model notices when the server answers for someone else.** After the reconnect, Claude remembered A's note from earlier in the chat and said the empty list "doesn't match". The server rightly answered only for the person in the token, not for what the chat remembered.
 - **ChatGPT turned the 403-style tool error into a clear explanation** ("Member access… ask a Stockroom company admin"). So an error message that says *why* and *what to do instead* pays off.
+
+## Reflection
+
+- **What I learned:** With Better Auth and CIMD I owned the whole OAuth flow (tokens, consent, the company picker, roles), which a hosted service like Clerk had always hidden from me.
+- **What was hard and how I got past it:** A 500 error on every second request that the tests didn't catch. I found it by clicking through the pages myself, and fixed it by building Better Auth per request.
+- **What I will learn next on my own:** Single sign-on with `@better-auth/sso` and Enterprise-Managed Authorization, which I decided not to build in this step.

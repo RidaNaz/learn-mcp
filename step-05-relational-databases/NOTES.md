@@ -312,3 +312,9 @@ Prompts to try in Claude and ChatGPT:
 2. "Which products bring in the most revenue this year, and which ones are barely selling?"
 3. "Which products did we sell at more than one price, and why do old orders show the old price?"
 4. "Why did the old spreadsheet show Al-Noor General Store in two different cities?"
+
+## Reflection
+
+- **What I learned:** A tool result has to carry every fact the model needs, because the model fills gaps with guesses.
+- **What was hard and how I got past it:** ChatGPT told the Al-Noor city story backwards, because my tool returned the cities without dates. Adding the dates in order fixed it.
+- **What I will learn next on my own:** Query planning and indexes in Postgres, to see how my 3NF design performs with much more data.

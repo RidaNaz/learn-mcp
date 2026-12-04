@@ -52,3 +52,9 @@ If `new McpServer()` were created once at module level, every request handled by
 **What happened in Claude:** with the connector named in the prompt, Claude searched the available tools, found my `greet` tool and returned my server's exact text, "Hello, Rida! Welcome to Stockroom." The tool showed under its `title` ("Greet someone"), so the title is what users see.
 
 **What happened in ChatGPT:** with a natural prompt ("Say hello to Ayesha, and what time is it in Karachi right now?") ChatGPT did **not** use my server: it wrote its own greeting and showed its built-in clock widget. Once I named the connector ("Use the Stockroom Step 01 tools to greet Rida…") it called `greet` and returned my server's exact text, "Hello, Rida! Welcome to Stockroom." Lesson for Step 02: ChatGPT prefers its own built-ins for generic asks like the time, so tool descriptions have to make clear when *my* tool is the right one.
+
+## Reflection
+
+- **What I learned:** The McpServer has to be built per request on Workers, because one isolate serves many users at once, and anything kept at module level could leak between them.
+- **What was hard and how I got past it:** ChatGPT ignored my tool and used its own clock for a normal prompt. Naming the connector fixed it, and it taught me that tool titles and descriptions decide whether a tool gets found at all.
+- **What I will learn next on my own:** How Cloudflare's Workers limits (CPU time, memory, isolates) affect an MCP server under real traffic.

@@ -136,8 +136,6 @@ Tested on 4 Dec 2026 against the live server in **claude.ai** (Sonnet 5.5) and *
 
 ## Reflection
 
-<!-- Write these three lines yourself, in your own words. -->
-
-- **What I learned:**
-- **What was hard and how I got past it:**
-- **What I will learn next on my own:**
+- **What I learned:** Search by meaning needs a measured threshold and the courage to abstain. A question set in CI is what proves the threshold.
+- **What was hard and how I got past it:** Choosing the threshold, and size questions like "750ml" that embeddings missed. A threshold sweep and hybrid search, with the question set as proof, solved both.
+- **What I will learn next on my own:** Reranking and better chunking for longer documents.
