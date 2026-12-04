@@ -4,6 +4,8 @@
 
 Deployed 3 December 2026 (version `6fc510d5`), as its own Worker with its own KV namespace (`notes-step-03`), so steps 01 and 02 stay live and untouched.
 
+**Compatibility date:** `wrangler.jsonc` has `2026-12-01`, kept from step 02, not the day this step was built (3 Dec 2026, UTC). I left it as it is rather than redeploy and re-tag a step that is already graded. It changes nothing at run time: both dates are after 2026-08-04, so Node.js compatibility is on by default either way, and the tests pass on it.
+
 ## What I built
 
 The step 02 notes server, with the same notes now reachable **all three MCP ways**:

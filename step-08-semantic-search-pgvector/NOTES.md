@@ -95,6 +95,24 @@ Migration 0012 adds HNSW indexes (`vector_cosine_ops`, to match `<=>`) on `polic
 
 Embedding is paid **once per load** (again only when a document is replaced), so 1,000 passages fit easily in the free daily neurons. Each question is also embedded (about 15 tokens, so about 16 neurons per 1,000 questions). The free allocation covers hundreds of thousands of questions a day, but it is shared with all Workers AI use on the account.
 
+## How to run
+
+```powershell
+npm ci
+# One-time: .env holds the owner URLs of both dev branches and the Workers AI
+# account id and token (see .env.example)
+npm run db:migrate        # every tenant database, 0001-0012 (pgvector tables, HNSW)
+npm run db:app-url        # app_rw passwords, local Hyperdrive URLs into .env
+npm run auth:migrate:local
+npm run embed -- --org <orgId> --policies company-a   # a company's policies as passages, with bge-m3
+npm run embed -- --demo                               # the demo company's product descriptions
+npm test                  # both dev databases; uses the test embedder (EMBEDDINGS=test), no network
+npm run eval:retrieval    # the question set with bge-m3 (found in the top three, abstentions)
+npm run eval:retrieval -- --test --check   # what CI runs: the test embedder, fails on a drop
+npm run db:explain        # EXPLAIN ANALYZE with and without the HNSW index
+npm run dev
+```
+
 ## Tests
 
 **299 tests, 299 passing**, against the shared and dedicated `step-08-dev` branches (4 Dec 2026). The retrieval check `eval:retrieval --test --check` passes.
