@@ -1,0 +1,17 @@
+{
+  // TypeScript only type-checks (noEmit); Wrangler bundles the code with esbuild.
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // The database scripts run directly in Node 26 (type stripping), which needs the .ts in imports.
+    "allowImportingTsExtensions": true,
+    "types": ["./worker-configuration.d.ts", "node", "@cloudflare/vitest-plugin/types", "vite/client"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/db.ts", "scripts/migrate.ts", "scripts/app-url.ts", "scripts/seed-company.ts", "scripts/generate-flat-sales.ts", "scripts/embed.ts", "scripts/workers-ai.ts", "scripts/eval-retrieval.ts", "scripts/explain-search.ts", "scripts/build-widgets.ts", "vitest.config.ts", "worker-configuration.d.ts"]
+}
