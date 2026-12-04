@@ -131,3 +131,7 @@ Tested on 4 Dec 2026 against the live server, in **claude.ai** (Sonnet 5.5) and 
 - The confirmation test really removed Hurriya from Rida's company on the step 09 server (only there: each step has its own auth database). I invited her back with `invite_member` and she accepted the link, so she is a member again (checked in D1).
 
 ## Reflection
+
+- **What I learned:** A widget is only a page that the tool result feeds, so the same `ui://` page works in Claude and ChatGPT as long as I use the standard MCP Apps API. The model still decides when to show it.
+- **What was hard and how I got past it:** Each page was about 220 KB gzipped, because of Zod, the MCP client and React DOM. Building one shared bundle for all three widgets kept them in the Worker once, and a size budget in the build now stops it from growing unnoticed.
+- **What I will learn next on my own:** How to make widget bundles smaller, and how to make the widgets accessible to keyboard and screen-reader users.
