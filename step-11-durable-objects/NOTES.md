@@ -1,0 +1,142 @@
+# Step 11 notes: Per-user state with Durable Objects
+
+**Live MCP URL:** https://learn-mcp-step-11.ridanaz.workers.dev/mcp
+
+## Deploy details
+
+- **Deployed:** 5 Dec 2026 (UTC). Code version `84507135-fbb0-44e3-9cde-ac8d0c6a94ff`; the live version is `3002ad42-3283-49c7-a08d-307edbf5eee2` (the same code, after the new secret).
+- **Live migration:** `0014_order_draft_id.sql` applied to the shared project's live `step-11` branch and to the enterprise project's live `step-10` branch (the one step 11's shared enterprise config points at), with a temporary `.env.production` that was deleted right after. Before that, I checked that both Hyperdrive configs point at those branch hosts as `app_rw`, with caching disabled.
+- **Durable Object:** the first deploy created the `UserState` class (migration tag `v1`, `new_sqlite_classes`). It shows in the Cloudflare dashboard under Workers & Pages → `learn-mcp-step-11` → Bindings, and under Durable Objects.
+- **New secret:** a fresh `BETTER_AUTH_SECRET` (32 random bytes, never shown), so tokens from step 10 don't work here.
+- **Bindings** (`wrangler deploy` output, matching `wrangler.jsonc`): Durable Object `USER_STATE` (`UserState`), D1 `learn-mcp-step-11-auth`, KV `SETTINGS_CACHE`, Hyperdrive `HYPERDRIVE` (step 11's own) and `HYPERDRIVE_ENTERPRISE` (step 10's, see Problems hit), `AI`. Upload 5,021 KiB, 965 KiB gzipped.
+- **Live checks:** `POST /mcp` without a token → 401 with `WWW-Authenticate` pointing at the protected-resource metadata; `/.well-known/oauth-protected-resource/mcp` → 200; `/.well-known/oauth-authorization-server` → 200 with `client_id_metadata_document_supported: true`; `/sign-in` → 200.
+
+## Setup (copied from step 10 on 5 Dec 2026)
+
+- Code copied from `step-10-skills-over-mcp/` with its `package-lock.json`, installed with `npm ci`.
+- Renamed to step 11: Worker `learn-mcp-step-11`, `package.json`, server and widget version `11.0.0`, `BETTER_AUTH_URL`, D1 scripts, test client `step-11-test`, script comments, CI workflow `step-11-retrieval.yml`.
+- **`compatibility_date` is `2026-12-04`, not the creation day.** The step was created on 2026-12-05 (UTC), but the Workers runtime refused that date: `This Worker requires compatibility date "2026-12-05", but the newest date supported by this server binary is "2026-12-04"`. Even the newest workerd that day (1.20261201.1) stops at 2026-12-04. So the step uses the newest date the runtime allows, and `wrangler.jsonc` says why. There is no `nodejs_compat` flag.
+- Its own resources, none shared with step 10:
+  - D1 `learn-mcp-step-11-auth`, with both auth migrations, and the 3 users, 3 companies, 4 memberships and tenant tiers copied from step 10's D1. Sessions, OAuth clients and tokens were not copied, because the step has a new `BETTER_AUTH_SECRET`.
+  - KV `learn-mcp-step-11-settings` (bound as `SETTINGS_CACHE`).
+  - Neon branches `step-11` (from `step-10`) and `step-11-dev` (from `step-11`) in both projects.
+  - Hyperdrive `learn-mcp-step-11`, as `app_rw` with query caching disabled, pointing at the live shared `step-11` branch.
+  - **Not separate: the enterprise Hyperdrive config.** `HYPERDRIVE_ENTERPRISE` reuses step 10's `learn-mcp-step-10-enterprise` (see Problems hit), so the dedicated company's live data is the enterprise project's `step-10` branch. The enterprise `step-11` branch exists but serves no Worker; it stays because `step-11-dev` (the tests' dedicated database) was made from it.
+  - A Durable Object namespace for `UserState` (SQLite-backed), new in this step.
+- **Neon clean-up:** with my OK, every old dev branch was deleted (`step-07-dev`, `step-08-dev` and `step-10-dev` in the shared project; `step-07-dev` to `step-10-dev` in the enterprise one). They formed a chain, so they were deleted youngest first. No live branch was touched. The shared project is now at 9 of 10 branches. Steps 07 to 10 can no longer run their tests locally; their test counts are already recorded in their NOTES and tagged.
+
+## What changed in step 11 (facts)
+
+- **`src/user-state.ts`:** the `UserState` Durable Object, one per signed-in user per company. It is named `org:<orgId>:user:<userId>` with step 7's `tenantObjectName`, from the verified token only (`userStateFor`). It keeps three SQLite tables: the draft, its lines, and the write calls of the last minute.
+- **Draft tools in `src/server.ts`:**
+  - `add_to_draft`: sets the customer, the date or the product quantities (quantity 0 removes a product). Names are checked against the company's catalog when they are added.
+  - `view_draft`: shows the draft with an estimate at today's list prices and when it expires.
+  - `clear_draft`: destructive, so it goes through the server-side confirmation.
+  - `submit_draft`: saves the draft through the same `createOrder` as `create_order`, and clears the draft only after Neon has saved the order.
+- **Idempotent submit:** migration `0014_order_draft_id.sql` adds `orders.draft_id`, with a unique index on `(org_id, draft_id)`. If the draft can't be cleared after the order is saved, a retry returns the saved order (`already_saved: true`) instead of recording a second one.
+- **Rate limit:** at most 20 write-tool calls per user per minute, in a sliding window. It is checked in the shared `registerTool` wrapper for every tool whose `readOnlyHint` isn't `true`, so a new write tool can't skip it. When the limit is reached, the tool returns an error saying when to try again (in seconds and as a UTC time) and that earlier retries will be refused. If the object can't answer, the call fails closed.
+- **Alarm:** every change to a draft sets a 24-hour alarm. When it fires, it clears a draft untouched for 24 hours, or re-arms itself if the draft changed since. With no requests coming in, the object leaves memory, but its storage stays and the alarm wakes it just for that job.
+- **`createOrder`:** the customer and product lookups became `findCustomer` and `findProducts`, which `add_to_draft` shares.
+
+## What I built
+
+_In my own words (to write): one or two sentences on the draft order and the rate limit._
+
+Facts to work from:
+- One Durable Object per user per company, named from the verified token and never from tool input.
+- Four draft tools, and a submit that can't record the same draft twice.
+- 20 changes per user per minute on every write tool, with an error that says when to retry.
+- Drafts left untouched for 24 hours are cleared by the alarm.
+
+## Choices and why
+
+_In my own words (to write)._
+
+Facts to work from:
+- **Durable Object, not KV:** KV can be out of date for up to a minute, so two parallel calls could both pass the limit. One object takes one call at a time.
+- **Durable Object, not Neon:** drafts and counters are short-lived per-user state; orders are business records under row-level security.
+- **Not Cloudflare's rate-limiting binding:** its counts are approximate and kept per location, so it can't give an exact per-user limit.
+- **SQLite-backed storage:** the free plan offers it, and its synchronous calls make each check-and-count atomic.
+- **The limit is applied by `readOnlyHint`,** so a new write tool can't forget it.
+- **`draft_id` in Neon** makes the submit idempotent across two stores that can't share a transaction.
+- **`clear_draft` is destructive** (a draft can't be brought back), so it uses the server-side confirmation like `remove_member`.
+- **The `/mcp` handler stays stateless** (`createMcpHandler`): the object holds application state behind the verified user, not an MCP session, unlike the old McpAgent.
+
+## Problems hit
+
+- **Hyperdrive limit:** the free plan allows 10 Hyperdrive configs, and steps 06 to 10 already used all 10, so `learn-mcp-step-11-enterprise` couldn't be created. I chose to **reuse step 10's enterprise config** rather than delete step 06's (that would break a live server that may still be graded) or pay for the Workers Paid plan. What that means:
+  - Minahil's company is still on the dedicated tier, in its own Neon project; tenant isolation doesn't change, and the cross-tenant suite still runs the dedicated tier against its own dev branch.
+  - Steps 10 and 11 share that one live database, so an order Minahil records through step 11 also shows in step 10. Migration 0014 was applied there too; it only adds an empty column and an index that step 10 never reads.
+  - It breaks the "no resource shared with an earlier step" rule for this one binding. Later steps will hit the same limit; the fix is the Paid plan (25 configs) or one config per tier reused from here on.
+- **Compatibility date:** see Setup.
+- **A step 10 file was never committed.** My local `.git/info/exclude` has the rule `REVIEW-*.md` (for review reports). Git on Windows ignores case, so the rule also matched `skills/monthly-sales-review/references/review-template.md`. The live step 10 server is fine (its skill bundle was built from my folder), but the `step-10-done` commit lacks the file. The step 11 full test run caught it (`skills.test.ts` expected 2 files and found 1).
+
+## Carry-forward check
+
+| Feature from earlier steps | Still here? | Proof |
+| --- | --- | --- |
+| Forced row-level security, `app_rw` without `BYPASSRLS` | Yes; the new `draft_id` column is on `orders`, under the same policy | migrations 0009 to 0014; `test/checks.test.ts`, `test/isolation.test.ts` |
+| Sealed cursors, key derived from `BETTER_AUTH_SECRET` | Yes | `src/cursor.ts` |
+| Cross-tenant suite | Yes, and it grew | `test/tenancy/cross-tenant.test.ts`: the draft tools join the every-tool sweep, plus a Durable Object test in both directions |
+| Retrieval question set in CI | Yes | `.github/workflows/step-11-retrieval.yml` |
+| Server-side confirmation for every `destructiveHint: true` tool | Yes, and for the new `clear_draft` | `src/confirm.ts`: `remove_member`, `add_policy_document` (when it replaces), `clear_draft`; tested in `test/drafts.test.ts` |
+| Skills over MCP (step 10) | Yes | `src/skills.ts`, `test/skills.test.ts` |
+
+## How to run
+
+```powershell
+npm ci
+# One-time: .env holds the owner URLs of both step-11-dev branches and the
+# Workers AI account id and token (see .env.example); .dev.vars from .dev.vars.example
+npm run db:migrate          # every tenant database (0014_order_draft_id is new in step 11)
+npm run db:app-url          # app_rw passwords, local Hyperdrive URLs into .env
+npm run db:app-url -- --database HYPERDRIVE_ENTERPRISE
+npm run auth:migrate:local
+npm run build               # widgets into dist/, and the skills packed into dist/skills-bundle.ts
+npm run typecheck           # server, tests, scripts and widgets
+npm test                    # both dev databases and the Durable Object, locally; no network
+npm run eval:retrieval -- --test --check   # what CI runs
+npm run dev
+```
+
+## Tests
+
+**357 tests, 357 passing**, on their own (`npm test`, 272 s), against the shared and dedicated `step-11-dev` branches, with the Durable Object running locally (5 Dec 2026). Step 10 had 342. An earlier full run passed 356: `skills.test.ts` found one file missing from the skill (see Problems hit), and it passed after the file was copied in.
+
+New or changed in this step:
+
+| File | What it proves |
+| --- | --- |
+| `drafts.test.ts` (13) | **Naming:** the same user id in two companies gets two objects, with separate drafts and limits, and no draft tool takes a user, company or object name. **Drafts:** a draft built over three calls (customer, then products, then changes and a removal) is submitted once and cleared. Bad names are refused when added and change nothing. An incomplete draft says what is missing. A retry after a failed clear returns the same order (`already_saved`) and Neon holds one order for that draft. `clear_draft` asks first. A change that would pass 20 products is refused whole. **Rate limit:** 25 truly simultaneous calls let exactly 20 through. The window slides. Through MCP, the 21st write call gets the recoverable error while reads still work. Every write tool is limited and no read tool is. **Alarm:** a fresh draft survives and the alarm re-arms; a draft untouched for 25 hours is cleared. |
+| `tenancy/cross-tenant.test.ts` | **Tenant isolation:** in both directions (shared ↔ dedicated tier), the four draft tools join the every-tool sweep. The other company's customer and product can't go on my draft. My draft is invisible to the other admin, and the same user id in the other company is a different, empty object. |
+| `server.test.ts`, `database.test.ts` | The four new tools and their annotations (`clear_draft` destructive), and migration 0014. |
+
+## Client testing
+
+| Screenshot | Client | User and company | What I asked | What it shows |
+| --- | --- | --- | --- | --- |
+| `claude.png` | claude.ai (Sonnet 5.5) | Rida, Rida Naz's company (shared tier) | "Using my Stockroom connector, start a draft order for our customer City Mart with add_to_draft", then "Add 5 Sugar 1kg and 2 Black tea 950g to my draft" | Message 1 starts the draft (no products yet, expiry 24 hours later). Message 2 adds two lines, with an estimate of PKR 3,875 at list prices. |
+| `claude-2.png` | claude.ai | Rida | "Change the sugar to 8, remove the black tea, and add 1 Basmati rice 5kg. Then show me my draft", then "Looks good — submit the draft" | Message 3 changes one line, removes one and adds one (estimate PKR 3,730). Message 4 runs `submit_draft`, which records **SO-1220**, dated 2026-12-05, for City Mart (Islamabad). |
+| `claude-3.png` | claude.ai | Rida | "Call add_to_draft 25 times in a row, each time setting the customer to City Mart, as fast as you can…" | Claude sends the calls one after another; one of them fails. |
+| `claude-4.png` | claude.ai | Rida | (the same message) | The 21st call is refused with the server's message, word for word: "Rate limit reached: each user can make at most 20 changes per minute. Nothing was changed. Try again in 2 seconds (after 07:34:45 UTC)…". Claude stops instead of retrying. |
+
+**Checked against the live database** (the shared `step-11` branch): SO-1220 is in Rida's company, dated 2026-12-05, for City Mart (Islamabad), with Sugar 1kg ×8 at 155 and Basmati rice 5kg ×1 at 2,490. The list prices the draft estimated with (including Black tea 950g at 1,550) match the catalog. The order carries its draft's `draft_id`, and exactly one order came from a draft.
+
+| Screenshot | Client | User and company | What I asked | What it shows |
+| --- | --- | --- | --- | --- |
+| `chatgpt.png` | ChatGPT | Minahil, Minahil Naz's company (dedicated tier) | "Add 3 Sugar 1kg and 1 Black tea 950g to my Stockroom draft", then "Change the black tea to 2, add 4 Basmati rice 5kg, then show me my draft with view_draft" | The draft changing over two messages: PKR 2,015, then PKR 13,525 (3 × 155 + 2 × 1,550 + 4 × 2,490), checked with `view_draft`. |
+| `chatgpt-2.png` | ChatGPT | Minahil | "Looks good — submit the draft with submit_draft" | Order **SO-1218**, City Mart (Islamabad), 2026-12-05, PKR 13,525; the draft cleared after the save. |
+| `chatgpt-3.png` | ChatGPT | Minahil | "Call add_to_draft 25 times in a row… tell me exactly what the server said when it refused" | 25 of 25 calls succeeded, none refused. ChatGPT made them one after another over about 3.5 minutes, roughly 7 a minute, which never reaches 20 in a minute (see below). |
+| `chatgpt-4.png` | ChatGPT | Rida (shared tier), the same user as Claude | "Add 1 Sugar 1kg to my Stockroom draft with add_to_draft", sent straight after Claude's burst | Accepted: by the time I switched apps, Claude's calls had left the 60-second window. |
+
+**Checked against the live database:** SO-1218 is in Minahil's company, in her dedicated database (the enterprise project's `step-10` branch, which step 11 shares; see Problems hit). It is dated 2026-12-05, for City Mart (Islamabad), with Sugar 1kg ×3 at 155, Black tea 950g ×2 at 1,550 and Basmati rice 5kg ×4 at 2,490, and it carries its draft's `draft_id`. Claude's order from Rida's company is SO-1220 in the shared database: **the same request in two companies gave two separate orders, each numbered in its own company.**
+
+### What I learned from the clients
+
+- **The rate-limit error in ChatGPT: a known gap.** Neither client sends tool calls truly at the same time; both wait for each result before sending the next. ChatGPT managed about 7 calls a minute, so it can't pass a limit of 20 a minute however many calls it is asked for (`chatgpt-3.png`). Claude is faster and passed it once (`claude-4.png`, refused at call 21 with "Try again in 2 seconds"). Its calls were spread over almost a minute, though, so the window was already refilling. Handing over to ChatGPT straight after Claude's burst was too slow too (`chatgpt-4.png`). The step README expects this ("Some clients run 'parallel' calls one after another while the limit refills"), so the exact limit is proved where clients can't reach: `drafts.test.ts` sends 25 truly simultaneous calls and exactly 20 pass. **So the rate-limit error is shown in Claude only; ChatGPT shows the draft built and submitted, but not the refusal.**
+- **The limit belongs to the user, not to an app or a copy of the Worker.** When Claude and ChatGPT were signed in as the same person, Claude found a line on the draft that ChatGPT had just added. That is the Durable Object doing its job: every request for `org:<orgId>:user:<userId>` reaches the same object.
+- **Prompts must name the connector.** In a fresh Claude chat, "Start a draft order for City Mart" made Claude look for a real City Mart shop. "Using my Stockroom connector…" worked straight away.
+- **A sign-in left open too long fails.** ChatGPT's first connection showed `invalid_signature`: the sign-in link is signed and lasts 10 minutes (Better Auth's default), and an old or changed link gets the same message. A fresh connection worked.
+
+## Reflection
+

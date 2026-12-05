@@ -1,0 +1,76 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live for grading.
+  "name": "learn-mcp-step-11",
+  "main": "src/index.ts",
+  // This step was created on 2026-12-05 (UTC), but the newest date the Workers
+  // runtime accepts that day is 2026-12-04 (workerd 1.20261201, which refuses
+  // "2026-12-05"), so it uses the newest one allowed. Node.js compatibility is
+  // on by default for dates from 2026-08-04, so there is no nodejs_compat flag.
+  "compatibility_date": "2026-12-04",
+  "observability": { "enabled": true },
+  // D1 holds auth data only: users, sessions, companies, members, OAuth clients and keys.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-11-auth",
+      "database_id": "2c0a4411-920d-4dfa-94e8-423dde93b566",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Business data (sales) lives in Neon Postgres, reached through Hyperdrive
+  // (pooled connections next to the database), as the app_rw role (migration
+  // 0008). The config holds the connection string, so the Worker has no
+  // database secret. Query caching is OFF for it (see NOTES.md).
+  // Locally, `wrangler dev` and the tests connect straight to the dev branch
+  // from CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env.
+  // One Hyperdrive config per tenant database (TENANCY.md): HYPERDRIVE is the
+  // shared database; each HYPERDRIVE_<NAME> is one dedicated company's own Neon
+  // project. src/router.ts picks one per request from the company's row in the
+  // D1 `tenant` table; tools never see which.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "842690d03db24ffe8df86195374fbb14"
+    },
+    {
+      // SHARED WITH STEP 10 (a known gap, see NOTES.md): the free plan allows
+      // 10 Hyperdrive configs and steps 06-10 use all 10, so step 11 reuses
+      // learn-mcp-step-10-enterprise, which points at the enterprise
+      // project's live step-10 branch. Minahil's company stays on its own
+      // dedicated Neon project; only steps 10 and 11 share that one database.
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "dbbd8d59a0f1406b8eb267f4b0bd0d9e"
+    }
+  ],
+  // Workers KV: a cache of each company's settings, under org:<orgId>:settings
+  // (tenantKey). Neon stays the source of truth; an update deletes the entry.
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS_CACHE",
+      "id": "e9f77e28143643f490ad0a7196eb2505"
+    }
+  ],
+  // Workers AI: embeddings for search by meaning (@cf/baai/bge-m3, 1,024
+  // numbers per text), called through this binding, so the Worker holds no AI
+  // key. src/embed.ts checks every vector's size.
+  "ai": { "binding": "AI" },
+  // Durable Objects (step 11): one UserState object per signed-in user per
+  // company, named org:<orgId>:user:<userId> from the verified token
+  // (src/user-state.ts). It holds the draft order and the write rate limit.
+  // Defined in THIS Worker, next to /mcp; the /mcp handler itself stays stateless.
+  "durable_objects": {
+    "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+  },
+  // SQLite-backed storage (the kind the free plan offers, and Cloudflare's
+  // recommendation for new classes). A migration tag per class change.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  // Public settings. The signing secret is NOT here either: it's set with
+  // `wrangler secret put BETTER_AUTH_SECRET` (and .dev.vars locally).
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-11.ridanaz.workers.dev",
+    // Which embedder the server uses: "workers-ai" (bge-m3) here; the tests
+    // set "test" (the deterministic stand-in, no network), see vitest.config.ts.
+    "EMBEDDINGS": "workers-ai"
+  }
+}
