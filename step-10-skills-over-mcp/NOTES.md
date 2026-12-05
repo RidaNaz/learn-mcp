@@ -5,6 +5,7 @@
 ## Deploy details
 
 - **Deployed:** 4 Dec 2026 (UTC). Code version `0dd83df0-a3ee-4b0f-aee0-d08d88cbd34c`; the live version is `9a275466-a42c-428b-93db-a32b7c19125d` (the same code, after the new secret).
+- **Redeployed 5 Dec 2026:** version `928e1043-8c07-421d-ab75-59e6392e0da6`, with the ChatGPT fix below (same secret, no migration).
 - **Live migration:** `0013_company_playbook.sql` applied to the live `step-10` branch in both Neon projects (the shared one and the enterprise one), with a temporary `.env.production` that was deleted right after. Before that, I checked that both Hyperdrive configs point at those branch hosts as `app_rw`, with caching disabled.
 - **New secret:** a fresh `BETTER_AUTH_SECRET` (32 random bytes, never shown), so tokens from step 09 don't work here.
 - **Bindings** (`wrangler deploy` output, matching `wrangler.jsonc`): D1 `learn-mcp-step-10-auth`, KV `SETTINGS_CACHE`, Hyperdrive `HYPERDRIVE` and `HYPERDRIVE_ENTERPRISE`, `AI`. Upload 5,002 KiB, 960 KiB gzipped.
@@ -60,6 +61,11 @@ A Stockroom server that ships know-how along with its tools. Every company gets 
 - **A version in the skill.** The extension has no version field, so the version number in the text changes the digest on every save, and a client that approved the old content has to ask again.
 - **The playbook as a tool too.** ChatGPT's support is partial and Claude's is still rolling out, so `get_company_playbook` gives the same data to a client that doesn't load skills.
 
+## Problems hit
+
+- **ChatGPT couldn't connect** ("We couldn't confirm the connection"). The Worker logs showed ChatGPT's client (`openai-mcp`, 2026-07-28) calling `server/discover` and `tools/list`, both answered 200, then giving up and signing in again. The cause: the playbook line rule used the regex `\p{Cc}` (any control character). Zod copies that regex into the tool's JSON Schema, and ChatGPT's Python client can't compile it (`bad escape \p`), so it rejected the whole tool list. Claude's client accepted it, which is why claude.ai worked. The pattern now spells the control characters out (`\x00-\x1f`, `\x7f`), which blocks the same input, and a test in `server.test.ts` fails if any tool schema uses a JavaScript-only escape again.
+- **The shared Neon project hit its branch limit**; see Setup.
+
 ## How to run
 
 ```powershell
@@ -102,11 +108,16 @@ All on the live server, 4 Dec 2026. I checked every figure against the live `ste
 | `claude-3.png`, `claude-4.png` | claude.ai | Rida | (same review) | The chart by product and by customer for November: 21 orders, PKR 679,705; Al-Noor General Store PKR 168.2K and City Mart PKR 157.6K at the top. |
 | `claude-5.png` | claude.ai | Rida | (same review) | The OrdersTable widget: 21 of 21 November orders. |
 | `claude-6.png` | claude.ai | Rida | (same review) | The written review measured against the **company playbook**: PKR 679,705 is PKR 79,705 above the PKR 600,000 target; the target was met only in Sep (609,580) and Nov; no November order needed the PKR 100,000 sign-off (largest SO-1216, PKR 94,945); and all four cooking-oil orders broke the cartons-of-12 term (SO-1197 23, SO-1211 2, SO-1214 19, SO-1210 11). Every figure matches the database. |
+| `chatgpt.png` | ChatGPT (free plan) | Minahil, admin of Minahil's company (**dedicated tier**, its own Neon database) | "Using Stockroom, set our company playbook. Sales targets: "Monthly revenue of at least PKR 400,000". Sign-off steps: "Discounts above 5% need the owner's sign-off"." | ChatGPT read the playbook first (empty), showed the proposed version 1 and asked before saving. |
+| `chatgpt-2.png` | ChatGPT | Minahil | "yes", then "Prepare our monthly sales review for November 2026." | Saved as version 1. I checked: the row is in the **enterprise** database under Minahil's company (06:27 UTC, 5 Dec), and Rida's playbook in the shared database is unchanged. |
+| `chatgpt-3.png` | ChatGPT | Minahil | (same review) | The SalesChart widget for November (21 orders, PKR 679,705), and the review against **her** playbook: PKR 279,705 above the PKR 400,000 target (169.9%), largest order PKR 94,945. |
 
-**Still to come:** the ChatGPT test (Minahil, dedicated company) and the Claude Desktop test. ChatGPT connected (the Worker logs show tokens issued and `/mcp` answering 200), but the test was paused at the free plan's limit.
+**Still to come:** the Claude Desktop test. ChatGPT first failed to connect because of the regex bug in Problems hit, fixed on 5 Dec.
 
 ### What I learned from the clients
 
+- **Same question, two companies, two answers.** Both companies were seeded from the same demo year, so their November sales are the same (21 orders, PKR 679,705). What differs is each company's own playbook: for Rida (shared tier) November is PKR 79,705 above a PKR 600,000 target, with checks on the PKR 100,000 sign-off and the cartons-of-12 term; for Minahil (dedicated tier) it is PKR 279,705 above a PKR 400,000 target, with the 5% discount sign-off. Neither answer mentions the other company's playbook.
+- **ChatGPT didn't show a skill step either** (its support is listed as Partial). It read the playbook through `get_company_playbook`, asked before saving it, and drew a one-month chart rather than the skill's 12 months.
 - **claude.ai didn't load the skills themselves yet:** the transcript shows tools, not a skill step, and no approval prompt. The playbook reached the model through `get_company_playbook`, the fallback I built for this. The review didn't follow `monthly-sales-review` exactly: it drew a 6-month chart rather than 12, a sign it worked from the tool descriptions. This matches the support matrix (no Skills support listed for Claude).
 - The playbook still changed the answer: the review checked the target, the sign-off threshold and the cartons-of-12 term, and found real breaches.
 - Claude read the playbook before replacing it and didn't save an identical copy, following the tool description ("each save makes a new version").

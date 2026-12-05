@@ -66,6 +66,17 @@ describe("tools: design", () => {
     }
   });
 
+  it("uses only regex patterns every client can compile (no \p{...}: ChatGPT's Python client refused to connect over one)", async () => {
+    const patterns: string[] = [];
+    const walk = (o: unknown): void => {
+      if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) k === "pattern" && typeof v === "string" ? patterns.push(v) : walk(v);
+    };
+    for (const t of (await client.listTools()).tools) (walk(t.inputSchema), walk(t.outputSchema));
+    expect(patterns.length).toBeGreaterThan(0);
+    // Unicode property escapes (\p{...}) and \u{...} are JavaScript-only; Python's re rejects them.
+    expect(patterns.filter((p) => /\\[pPu]\{/.test(p))).toEqual([]);
+  });
+
   it("offers the ten named questions as an enum, and no input that could carry SQL", async () => {
     const { tools } = await client.listTools();
     const tool = tools.find((t) => t.name === "answer_business_question")!;

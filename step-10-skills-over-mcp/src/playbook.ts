@@ -30,7 +30,10 @@ export const playbookLine = z
   .trim()
   .min(3)
   .max(PLAYBOOK_LIMITS.maxLineChars)
-  .regex(/^[^\p{Cc}<>`{}]+$/u, "One plain line: no line breaks and none of < > ` { }");
+  // Control characters spelled out as \x00-\x1f and \x7f, not \p{Cc}: this
+  // pattern goes into the tool's JSON Schema, and ChatGPT's (Python) client
+  // couldn't compile \p{Cc}, so it refused to connect (found in client testing).
+  .regex(/^[^\x00-\x1f\x7f<>`{}]+$/, "One plain line: no line breaks and none of < > ` { }");
 
 const section = (what: string) =>
   z.array(playbookLine).max(PLAYBOOK_LIMITS.linesPerSection).describe(`${what}: 0-${PLAYBOOK_LIMITS.linesPerSection} short lines`);
