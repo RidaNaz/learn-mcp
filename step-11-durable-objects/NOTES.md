@@ -40,27 +40,18 @@
 
 ## What I built
 
-_In my own words (to write): one or two sentences on the draft order and the rate limit._
-
-Facts to work from:
-- One Durable Object per user per company, named from the verified token and never from tool input.
-- Four draft tools, and a submit that can't record the same draft twice.
-- 20 changes per user per minute on every write tool, with an error that says when to retry.
-- Drafts left untouched for 24 hours are cleared by the alarm.
+A Stockroom server that remembers a rep's order between messages and keeps every user to a fair pace. Each signed-in user, in each company, gets their own `UserState` Durable Object. It holds a draft order that `add_to_draft`, `view_draft`, `clear_draft` and `submit_draft` build up over several messages, and an exact count of their write calls. `submit_draft` records the draft as a real order in Neon, and can never record the same draft twice. Every write tool is limited to 20 calls per user per minute, with an error that says when to try again, and an alarm clears any draft left untouched for 24 hours.
 
 ## Choices and why
 
-_In my own words (to write)._
-
-Facts to work from:
-- **Durable Object, not KV:** KV can be out of date for up to a minute, so two parallel calls could both pass the limit. One object takes one call at a time.
-- **Durable Object, not Neon:** drafts and counters are short-lived per-user state; orders are business records under row-level security.
-- **Not Cloudflare's rate-limiting binding:** its counts are approximate and kept per location, so it can't give an exact per-user limit.
-- **SQLite-backed storage:** the free plan offers it, and its synchronous calls make each check-and-count atomic.
-- **The limit is applied by `readOnlyHint`,** so a new write tool can't forget it.
-- **`draft_id` in Neon** makes the submit idempotent across two stores that can't share a transaction.
-- **`clear_draft` is destructive** (a draft can't be brought back), so it uses the server-side confirmation like `remove_member`.
-- **The `/mcp` handler stays stateless** (`createMcpHandler`): the object holds application state behind the verified user, not an MCP session, unlike the old McpAgent.
+- **A Durable Object, not KV or Neon.** A rate limit has to be exact. KV can be up to a minute out of date, so two calls at the same moment could both get through. One Durable Object takes one call at a time, so its count is always right. Drafts and counters are short-lived and belong to one user, so they don't belong in Neon, which keeps the business records under row-level security.
+- **Not Cloudflare's rate-limiting binding.** It is simpler, but it counts approximately and per location, and Stockroom asked for an exact limit per user.
+- **The object's name comes from the token.** `org:<orgId>:user:<userId>` is built with step 7's tenant helper from the verified company and user. No tool takes a user, company or draft id, so the model can't reach anyone else's draft, and the same person in two companies has two separate drafts.
+- **One check for every write tool.** The limit sits in the shared tool wrapper and applies to every tool not marked read-only, so a write tool I add later can't forget it.
+- **A submit that can be retried safely.** Neon and the Durable Object can't share one transaction. So the order is saved first with its `draft_id` (unique per company), and the draft is cleared only after that. If the clear fails, a retry finds the saved order instead of recording a second one.
+- **`clear_draft` asks first.** A discarded draft can't be brought back, so it goes through the same server-side confirmation as `remove_member`, not just a sentence in its description.
+- **SQLite-backed storage.** The free plan offers it, and its calls are synchronous, so each check-and-count happens in one step with nothing else in between.
+- **The `/mcp` handler stays stateless.** The object holds the user's own state, not an MCP session (the old McpAgent kept one object per session).
 
 ## Problems hit
 
@@ -69,7 +60,7 @@ Facts to work from:
   - Steps 10 and 11 share that one live database, so an order Minahil records through step 11 also shows in step 10. Migration 0014 was applied there too; it only adds an empty column and an index that step 10 never reads.
   - It breaks the "no resource shared with an earlier step" rule for this one binding. Later steps will hit the same limit; the fix is the Paid plan (25 configs) or one config per tier reused from here on.
 - **Compatibility date:** see Setup.
-- **A step 10 file was never committed.** My local `.git/info/exclude` has the rule `REVIEW-*.md` (for review reports). Git on Windows ignores case, so the rule also matched `skills/monthly-sales-review/references/review-template.md`. The live step 10 server is fine (its skill bundle was built from my folder), but the `step-10-done` commit lacks the file. The step 11 full test run caught it (`skills.test.ts` expected 2 files and found 1).
+- **A step 10 file was never committed.** My local `.git/info/exclude` has the rule `REVIEW-*.md` (for review reports). Git on Windows ignores case, so the rule also matched `skills/monthly-sales-review/references/review-template.md`. The live step 10 server is fine (its skill bundle was built from my folder), but the `step-10-done` commit lacks the file. The step 11 full test run caught it (`skills.test.ts` expected 2 files and found 1). **Fixed:** an exception for the template in `.git/info/exclude` (review reports stay ignored), the template committed for step 10 on its own (`a645bb1`), and `step-10-done` moved to that commit after a diff check showed nothing else in step 10 had changed.
 
 ## Carry-forward check
 
@@ -140,3 +131,6 @@ New or changed in this step:
 
 ## Reflection
 
+- **What I learned:** A stateless server can still remember things exactly, if the memory lives in one Durable Object per user that every copy of the Worker reaches. The object's name, taken from the token, is what keeps one user's draft away from another's.
+- **What was hard and how I got past it:** Showing the rate limit in the clients, because Claude and ChatGPT send tool calls one after another, slowly enough that the window keeps refilling. I proved the exact limit with 25 truly simultaneous calls in a test, showed the refusal in Claude, and wrote down honestly why ChatGPT never reached it.
+- **What I will learn next on my own:** How Durable Objects behave under heavy load, and when one object per user becomes a bottleneck, so I can choose between per-user, per-company and sharded objects.
