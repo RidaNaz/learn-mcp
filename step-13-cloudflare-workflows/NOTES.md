@@ -177,3 +177,7 @@ Both on the live server (6 Dec 2026), as Rida (admin, shared company), one chat 
 - **Two reports, one answer.** Two separate runs, started from two clients a minute apart, gave identical summaries, because each step reads only orders up to the fixed `as_of` date.
 
 ## Reflection
+
+- **What I learned:** A Workflow turns a long job into saved steps, so a crash or redeploy picks up where it stopped instead of starting again. Each step has to give the same result if it runs twice, and the people's rights have to be checked again right before the step that publishes, because the approval can come days later.
+- **What was hard and how I got past it:** Fitting the step into the free plan. Hyperdrive and the Neon branches were already full, so I reused step 12's configs and renamed the dev branch. Each run was also close to the 50-subrequest limit, so I looked the company up once in the first step. Testing a demotion between approval and publishing was tricky too, until I used the test plugin's mocked approval event.
+- **What I will learn next on my own:** How the MCP Tasks extension (step 14) can put a standard status on top of this Workflow, and how Workflow rollback handlers could undo a step that partly succeeded.
