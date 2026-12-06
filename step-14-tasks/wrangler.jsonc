@@ -1,0 +1,132 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live for grading.
+  "name": "learn-mcp-step-14",
+  // Steps 14 and later deploy to a SECOND free Cloudflare account: the first
+  // one holds the free plan's 10 D1 databases (steps 04 to 13), which stay
+  // live for grading (see NOTES.md). Naming the account here means a login
+  // that can reach both accounts always deploys this step to the right one.
+  "account_id": "3c2ae440dfe3c73aad35aa904ff8308b",
+  "main": "src/index.ts",
+  // This step was created on 2026-12-06 (UTC), but the pinned Workers runtime
+  // (workerd 1.20261127.1, carried in the lockfile since step 11) accepts dates
+  // only up to 2026-12-04, so it uses the newest one allowed. Node.js compatibility is
+  // on by default for dates from 2026-08-04, so there is no nodejs_compat flag.
+  "compatibility_date": "2026-12-04",
+  "observability": { "enabled": true },
+  // D1 holds auth data only: users, sessions, companies, members, OAuth clients and keys.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-14-auth",
+      "database_id": "cddaada6-e23d-472d-b102-62239a3b57ef",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Business data (sales) lives in Neon Postgres, reached through Hyperdrive
+  // (pooled connections next to the database), as the app_rw role (migration
+  // 0008). The config holds the connection string, so the Worker has no
+  // database secret. Query caching is OFF for it (see NOTES.md).
+  // Locally, `wrangler dev` and the tests connect straight to the dev branch
+  // from CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env.
+  // One Hyperdrive config per tenant database (TENANCY.md): HYPERDRIVE is the
+  // shared database; each HYPERDRIVE_<NAME> is one dedicated company's own Neon
+  // project. src/router.ts picks one per request from the company's row in the
+  // D1 `tenant` table; tools never see which.
+  "hyperdrive": [
+    {
+      // learn-mcp-step-14, on this step's own (second) account, caching off.
+      // It points at the SAME database as steps 11 to 13: the shared project's
+      // live step-11 branch (the Neon free plan's 10 branches are all used, see
+      // NOTES.md). Migrations only add tables and columns, so those steps keep
+      // working. Both accounts' configs hold the same app_rw password.
+      "binding": "HYPERDRIVE",
+      "id": "2bf8fef07b72458ea5be3d0bc3ed6985"
+    },
+    {
+      // learn-mcp-step-14-enterprise, also on this account, caching off: the
+      // enterprise project's live step-10 branch, the database steps 10 to 13
+      // use. Minahil's company stays on its own dedicated Neon project.
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "47d23bf9b95a4503854d82fc79c18086"
+    }
+  ],
+  // Workers KV: a cache of each company's settings, under org:<orgId>:settings
+  // (tenantKey). Neon stays the source of truth; an update deletes the entry.
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS_CACHE",
+      "id": "7f6120994c364888973d8495e57fdebb"
+    }
+  ],
+  // Workers AI: embeddings for search by meaning (@cf/baai/bge-m3, 1,024
+  // numbers per text), called through this binding, so the Worker holds no AI
+  // key. src/embed.ts checks every vector's size.
+  "ai": { "binding": "AI" },
+  // Durable Objects (step 11): one UserState object per signed-in user per
+  // company, named org:<orgId>:user:<userId> from the verified token
+  // (src/user-state.ts). It holds the draft order and the write rate limit.
+  // Defined in THIS Worker, next to /mcp; the /mcp handler itself stays stateless.
+  "durable_objects": {
+    "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+  },
+  // SQLite-backed storage (the kind the free plan offers, and Cloudflare's
+  // recommendation for new classes). A migration tag per class change.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  // Queues (step 12, carried forward with step 14's own queue names): background order imports. This Worker is both the
+  // producer (bulk_import_orders sends messages of 50 CSV rows) and the
+  // consumer (the queue() handler in src/index.ts writes them to Neon). The
+  // step number is in each name so a later step, which copies this file,
+  // never consumes this step's messages (a queue has one consumer).
+  "queues": {
+    "producers": [{ "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-14-order-imports" }],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-14-order-imports",
+        // Up to 5 messages (250 rows) per invocation, or whatever arrived
+        // within 5 seconds: few, larger database transactions.
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        // A message that keeps failing (Neon unreachable, say) is tried 4
+        // times in all, with a growing delay set by the consumer, then moved to
+        // the dead-letter queue instead of being lost.
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-14-order-imports-dlq",
+        // At most 2 consumer copies at once, so a big import can't flood Neon.
+        "max_concurrency": 2
+      },
+      {
+        // The dead-letter queue's own consumer marks those rows failed, so an
+        // import always finishes (unconsumed DLQ messages are deleted after 4 days).
+        "queue": "learn-mcp-step-14-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "max_concurrency": 1
+      }
+    ]
+  },
+  // Workflows (step 13): durable year-end sales reports. Defined in THIS
+  // Worker, next to /mcp: start_sales_report creates a run (its instance ID is
+  // the report ID), get_report_status checks it, and approve_report sends the
+  // approval event its last step waits for. Step 14: each run is also an MCP
+  // task (src/tasks.ts). Its instance ID is the task ID, tasks/update sends the
+  // size confirmation event, and tasks/cancel terminates the run. The step
+  // number is in the name so a later step, which copies this file, never takes
+  // over this step's runs.
+  "workflows": [
+    {
+      "name": "learn-mcp-step-14-sales-report",
+      "binding": "SALES_REPORT",
+      "class_name": "SalesReportWorkflow"
+    }
+  ],
+  // Public settings. The signing secret is NOT here either: it's set with
+  // `wrangler secret put BETTER_AUTH_SECRET` (and .dev.vars locally).
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-14.rida-naz.workers.dev",
+    // Which embedder the server uses: "workers-ai" (bge-m3) here; the tests
+    // set "test" (the deterministic stand-in, no network), see vitest.config.ts.
+    "EMBEDDINGS": "workers-ai"
+  }
+}
