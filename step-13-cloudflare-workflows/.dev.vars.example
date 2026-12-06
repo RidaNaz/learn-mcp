@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+# Generate a secret with: npx auth secret   (or any 32+ random bytes)
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+# Local dev URL; production uses the value in wrangler.jsonc vars.
+BETTER_AUTH_URL=http://localhost:8787
+# No database secret here: the Worker reaches Neon through the HYPERDRIVE
+# binding. Locally that binding reads its connection string from .env.
