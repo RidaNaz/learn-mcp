@@ -173,3 +173,7 @@ Both clients were given the same 9-row CSV, signed in as an admin: 3 good rows, 
 - In ChatGPT the connector has to be switched on in each chat. Without it, ChatGPT checked the CSV itself and got two rows wrong, which shows why the screenshots must show a real tool call.
 
 ## Reflection
+
+- **What I learned:** A queue lets a tool answer in a second while the real work runs in the background, but because a message can arrive more than once, every write has to be safe to repeat, and the user's right to act has to be checked again for every batch, not just when the import starts.
+- **What was hard and how I got past it:** Getting the import to finish reliably. One impossible date crashed the whole batch so it kept retrying, and writing row by row was too slow, so I rejected bad rows one at a time instead and wrote each batch in a few set-based statements. ChatGPT also answered without calling the server until I turned the connector on in the chat.
+- **What I will learn next on my own:** How to make re-importing the same file safe (for example with a file checksum), and how R2 pre-signed uploads would let big files skip the model's context.
