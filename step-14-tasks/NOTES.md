@@ -57,11 +57,18 @@
 
 ## What I built
 
-_(My own words.)_
+A Stockroom server that runs a sales report for any period of up to 24 months as an MCP task, on top of the step 13 Workflow. A member asks with `generate_sales_report {from, to}`. If the client declares the Tasks extension, the call returns a task straight away, and the client follows it with `tasks/get`: `working` with the month it is reading, `input_required` when the period is longer than 12 months and the server wants the starter to confirm the size, then `completed` with the report as its result, or `failed` or `cancelled`. The answer to the confirmation goes back with `tasks/update`, and `tasks/cancel` stops the Workflow run. A client without Tasks gets a report ID instead and does the same job with `get_report_status` and `confirm_sales_report`. The TaskStatus widget shows the progress, the Run it / Cancel buttons while it waits, and the summary once it is built.
 
 ## Choices and why
 
-_(My own words.)_
+- **The task ID is the report ID, which is the Workflow instance ID.** One ID ties the three together, so the server keeps nothing in memory between requests. `tasks/get` reads the report row in Neon and the engine's status, and works out the task status from them.
+- **Tasks on top of the Workflow, not a second engine.** The Workflow already gives durable steps, retries and a wait for a person. Tasks only add a standard way for any client to start, follow, answer and cancel that job, so I mapped the Workflow's states to task states instead of building new ones.
+- **Ask before a big report, with `input_required`.** More than 12 months means many more database reads, so the Workflow counts the orders first and waits for the starter's yes (`step.waitForEvent`, up to 1 day). The size question is a person's decision, not the model's.
+- **Check the starter again when the answer comes.** The yes can arrive hours later. The Workflow checks that the answer is from the starter and that the starter is still a member of the company, in D1, before reading any orders. A removed starter's report ends `cancelled` with the reason.
+- **"Task not found" for everything that isn't yours.** Another company's task ID, a task this user may not see and an ID that doesn't exist all get exactly the same error, so a guessed ID tells nobody anything. The spec has no `tasks/list`, so nobody can list others' tasks either.
+- **A fallback for clients without Tasks.** Neither of my clients declared the extension, so the same tool returns a report ID, and `confirm_sales_report` answers the size question. The server never depends on a feature the client may not have.
+- **A hard limit on the period.** At most 24 months, not before 2000, not in the future, and not backwards. It keeps each Workflow run inside the free plan's 50 subrequests and stops a typo from becoming a huge job.
+- **Registered by hand, with Zod.** The SDK has no Tasks runtime yet, so `tasks/get`, `tasks/update` and `tasks/cancel` each have their own Zod schema, the same rule as every tool input.
 
 ## Problems hit
 
@@ -135,6 +142,13 @@ On the live server (6 Dec 2026), as Rida (admin, shared company).
 
 ### What I learned from the clients
 
-_(My own words.)_ Facts to work from: Claude on the Free plan didn't declare the Tasks extension, so it got the fallback: the widget's text said "ask the user, then call confirm_sales_report", and after my "yes" Claude called `confirm_sales_report`. ChatGPT also used the fallback and re-checked the status by itself. Both clients gave the same totals for the same period.
+- **The fallback is what both clients actually used.** Claude on the Free plan didn't declare the Tasks extension, so it got a report ID, not a task. The real Tasks protocol is proven by `test/tasks.test.ts`, and the clients prove the fallback works.
+- **Claude asked me before running the big report.** For 18 months the widget said "ask the user, then call confirm_sales_report". Claude showed me the question, and only after my "yes" did it call `confirm_sales_report`. The size decision stayed mine.
+- **ChatGPT kept checking by itself.** With "keep checking until it finishes", it called the status again until the report was built.
+- **Same period, same answer.** Both clients gave 118 orders and PKR 3,320,965 for January to June 2026, and a separate SQL count on the live branch matches.
 
 ## Reflection
+
+- **What I learned:** A task is a standard view of a Workflow job that any client can start, follow, answer and cancel.
+- **What was hard and how I got past it:** The SDK hid `inputResponses` from my `tasks/update` handler, so I read it from `ctx.mcpReq` instead.
+- **What I will learn next on my own:** How a client with real Tasks support follows a task without the fallback.
