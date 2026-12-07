@@ -1,0 +1,185 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live for grading.
+  "name": "learn-mcp-step-17",
+  // Steps 14 and later deploy to a SECOND free Cloudflare account: the first
+  // one holds the free plan's 10 D1 databases (steps 04 to 13), which stay
+  // live for grading (see NOTES.md). Naming the account here means a login
+  // that can reach both accounts always deploys this step to the right one.
+  "account_id": "3c2ae440dfe3c73aad35aa904ff8308b",
+  "main": "src/index.ts",
+  // compatibility_date is the day this step was created, in UTC (2026-12-07).
+  // The local runtime refuses a date newer than it knows, and the workerd that
+  // wrangler 4.169.1 brought (1.20261127.1) stopped at 2026-12-04, so this step
+  // moved to wrangler 4.171.0 and @cloudflare/vitest-plugin 1.10.3 (workerd
+  // 1.20261201.1). Node.js compatibility is on by default from 2026-08-04, so
+  // there is no nodejs_compat flag.
+  "compatibility_date": "2026-12-07",
+  // Step 17 (OBSERVABILITY.md): Workers Logs keep every console line (our JSON
+  // log lines, one per tool call), and traces record every request with the
+  // custom spans from src/trace.ts. Both are sampled at 100%: the traffic is
+  // small; lower head_sampling_rate when it is not.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  // D1 holds auth data only: users, sessions, companies, members, OAuth clients and keys.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-17-auth",
+      "database_id": "cc8cabd1-ece4-49bc-8a8a-f6be8384d10b",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Business data (sales) lives in Neon Postgres, reached through Hyperdrive
+  // (pooled connections next to the database), as the app_rw role (migration
+  // 0008). The config holds the connection string, so the Worker has no
+  // database secret. Query caching is OFF for it (see NOTES.md).
+  // Locally, `wrangler dev` and the tests connect straight to the dev branch
+  // from CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env.
+  // One Hyperdrive config per tenant database (TENANCY.md): HYPERDRIVE is the
+  // shared database; each HYPERDRIVE_<NAME> is one dedicated company's own Neon
+  // project. src/router.ts picks one per request from the company's row in the
+  // D1 `tenant` table; tools never see which.
+  "hyperdrive": [
+    {
+      // learn-mcp-step-17, on this step's own (second) account, caching off.
+      // It points at this step's OWN live branch, step-17, in the Neon project
+      // learn-mcp-2: the first project's free 10 branches are used by steps 05
+      // to 11, so steps 15 and later live in a second project (see NOTES.md).
+      "binding": "HYPERDRIVE",
+      "id": "04fe688a3fe343c7bc5d22a35834d2a2"
+    },
+    {
+      // learn-mcp-step-17-enterprise, also on this account, caching off: this
+      // step's own live step-17 branch in learn-mcp-enterprise-2. Minahil's
+      // company stays on its own dedicated Neon project.
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "dfad8f8cc5374f21a88ae00df50ca590"
+    }
+  ],
+  // Workers KV: a cache of each company's settings, under org:<orgId>:settings
+  // (tenantKey). Neon stays the source of truth; an update deletes the entry.
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS_CACHE",
+      "id": "6bd7d55438694ece9594cb7ad002d004"
+    }
+  ],
+  // Workers AI: embeddings for search by meaning (@cf/baai/bge-m3, 1,024
+  // numbers per text), called through this binding, so the Worker holds no AI
+  // key. src/embed.ts checks every vector's size.
+  "ai": { "binding": "AI" },
+  // Durable Objects (step 11): one UserState object per signed-in user per
+  // company, named org:<orgId>:user:<userId> from the verified token
+  // (src/user-state.ts). It holds the draft order and the write rate limit.
+  // Defined in THIS Worker, next to /mcp; the /mcp handler itself stays stateless.
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_STATE", "class_name": "UserState" },
+      // Step 15: one EventHub per company, named org:<orgId> from the verified
+      // token (src/event-hub.ts). It holds the company's webhook subscriptions
+      // and delivers each event to them, re-checking every receiver's membership.
+      { "name": "EVENT_HUB", "class_name": "EventHub" }
+    ]
+  },
+  // SQLite-backed storage (the kind the free plan offers, and Cloudflare's
+  // recommendation for new classes). A migration tag per class change.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["UserState"] },
+    { "tag": "v2", "new_sqlite_classes": ["EventHub"] }
+  ],
+  // Queues (step 12, carried forward with step 16's own queue names): background order imports. This Worker is both the
+  // producer (bulk_import_orders sends messages of 50 CSV rows) and the
+  // consumer (the queue() handler in src/index.ts writes them to Neon). The
+  // step number is in each name so a later step, which copies this file,
+  // never consumes this step's messages (a queue has one consumer).
+  "queues": {
+    "producers": [
+      { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-17-order-imports" },
+      // Step 15: business events. create_order sends each committed outbox
+      // event here; the consumer below hands it to the company's EventHub.
+      { "binding": "EVENTS", "queue": "learn-mcp-step-17-events" }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-17-order-imports",
+        // Up to 5 messages (250 rows) per invocation, or whatever arrived
+        // within 5 seconds: few, larger database transactions.
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        // A message that keeps failing (Neon unreachable, say) is tried 4
+        // times in all, with a growing delay set by the consumer, then moved to
+        // the dead-letter queue instead of being lost.
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-17-order-imports-dlq",
+        // At most 2 consumer copies at once, so a big import can't flood Neon.
+        "max_concurrency": 2
+      },
+      {
+        // The dead-letter queue's own consumer marks those rows failed, so an
+        // import always finishes (unconsumed DLQ messages are deleted after 4 days).
+        "queue": "learn-mcp-step-17-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "max_concurrency": 1
+      },
+      {
+        // Step 15: deliver events. Small batches, so one slow webhook delays
+        // few others; 4 tries in about 20 minutes (15 s, 1, 4, 16 min), then
+        // the dead-letter queue, whose consumer marks the event given up.
+        "queue": "learn-mcp-step-17-events",
+        "max_batch_size": 5,
+        "max_batch_timeout": 2,
+        "max_retries": 4,
+        "dead_letter_queue": "learn-mcp-step-17-events-dlq",
+        "max_concurrency": 2
+      },
+      {
+        "queue": "learn-mcp-step-17-events-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "max_concurrency": 1
+      }
+    ]
+  },
+  // Step 15: the outbox relay runs every minute (the scheduled() handler in
+  // src/index.ts) and re-sends events whose first send failed.
+  "triggers": { "crons": ["* * * * *"] },
+  // Workflows (step 13): durable year-end sales reports. Defined in THIS
+  // Worker, next to /mcp: start_sales_report creates a run (its instance ID is
+  // the report ID), get_report_status checks it, and approve_report sends the
+  // approval event its last step waits for. Step 14: each run is also an MCP
+  // task (src/tasks.ts). Its instance ID is the task ID, tasks/update sends the
+  // size confirmation event, and tasks/cancel terminates the run. The step
+  // number is in the name so a later step, which copies this file, never takes
+  // over this step's runs.
+  "workflows": [
+    {
+      "name": "learn-mcp-step-17-sales-report",
+      "binding": "SALES_REPORT",
+      "class_name": "SalesReportWorkflow"
+    }
+  ],
+  // Step 16: a per-user limit on READ tools (writes keep step 11's UserState
+  // limit). Cloudflare's rate-limiting binding counts per key, per Cloudflare
+  // location, and is fast and approximate: right for stopping a runaway loop
+  // that calls Workers AI search hundreds of times, not for billing.
+  // Keyed org:<orgId>:user:<userId> in server.ts. Must match READ_RATE_LIMIT there.
+  "ratelimits": [
+    { "name": "READ_LIMIT", "namespace_id": "1701", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Public settings. The signing secrets are NOT here either: they're set with
+  // `wrangler secret put BETTER_AUTH_SECRET` and `wrangler secret put
+  // CONFIRM_STATE_KEY` (and .dev.vars locally). See SECURITY.md for rotation.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-17.rida-naz.workers.dev",
+    // Which embedder the server uses: "workers-ai" (bge-m3) here; the tests
+    // set "test" (the deterministic stand-in, no network), see vitest.config.ts.
+    "EMBEDDINGS": "workers-ai"
+  }
+}

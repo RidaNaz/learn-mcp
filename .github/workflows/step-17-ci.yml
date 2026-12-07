@@ -1,0 +1,80 @@
+# Step 17: tests and the architecture check on every push (book chapter 18).
+#
+#  - architecture: scripts/check-architecture.sh (ARCHITECTURE.md's rules). No secrets.
+#  - tests: the whole Vitest suite in the Workers runtime, against real Neon
+#    databases: the step-17-ci branches (one in each Neon project, never the
+#    live step-17 ones). The cross-tenant suite (test/tenancy/) runs as its own
+#    step, so a leak between companies shows up by name in the run.
+#
+# Secrets (repository → Settings → Secrets and variables → Actions):
+#   STEP17_CI_DATABASE_OWNER_URL             owner URL of step-17-ci in learn-mcp-2
+#   STEP17_CI_DATABASE_OWNER_URL_ENTERPRISE  owner URL of step-17-ci in learn-mcp-enterprise-2
+# The job migrates those branches and gives app_rw a fresh password each run
+# (npm run db:app-url), so runs take turns (concurrency below).
+# The retrieval question set runs in its own workflow, step-17-retrieval.yml.
+name: step-17 CI
+
+on:
+  push:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-ci.yml"
+  pull_request:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-ci.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-17-testing-and-observability
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Architecture check (ARCHITECTURE.md)
+        run: bash scripts/check-architecture.sh
+
+  tests:
+    runs-on: ubuntu-latest
+    # Each run rotates app_rw's password on the CI branches: one run at a time.
+    concurrency:
+      group: step-17-ci-database
+      cancel-in-progress: false
+    env:
+      DATABASE_OWNER_URL: ${{ secrets.STEP17_CI_DATABASE_OWNER_URL }}
+      DATABASE_OWNER_URL_ENTERPRISE: ${{ secrets.STEP17_CI_DATABASE_OWNER_URL_ENTERPRISE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - name: Build the widgets and pack the skills
+        run: npm run build
+      - name: Type-check (server, tests, scripts and widgets)
+        run: npx tsc && npx tsc -p widgets
+      - name: Connect the CI databases
+        run: |
+          if [ -z "$DATABASE_OWNER_URL" ] || [ -z "$DATABASE_OWNER_URL_ENTERPRISE" ]; then
+            echo "::error::The STEP17_CI_DATABASE_OWNER_URL secrets are not set, so the tests can't run (see the top of this file)."
+            exit 1
+          fi
+          # .env is git-ignored; it exists only on this runner. Values never reach the log.
+          printf 'DATABASE_OWNER_URL=%s\nDATABASE_OWNER_URL_ENTERPRISE=%s\n' "$DATABASE_OWNER_URL" "$DATABASE_OWNER_URL_ENTERPRISE" > .env
+          npm run db:migrate
+          npm run db:app-url
+          npm run db:app-url -- --database HYPERDRIVE_ENTERPRISE
+      - name: Tests (unit and integration over MCP)
+        run: npx vitest run --exclude "test/tenancy/**"
+      - name: Cross-tenant suite (tenant isolation)
+        run: npx vitest run test/tenancy
+      - name: Remove the runner's .env
+        if: always()
+        run: rm -f .env
