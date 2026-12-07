@@ -1,0 +1,22 @@
+{
+  "about": "The retrieval question set (book lesson 19.16). Six questions per company, in a user's own words: five the company's policies answer, with the document and rule that answers each, and one off-topic question the search must abstain on. `npm run eval:retrieval` reports found-in-the-top-three (out of 10) and correct abstentions (out of 2); CI fails if either drops below evals/baseline.json. Never edit a question to make it pass: fix the search, or add a new question.",
+  "companies": {
+    "company-a": "policies/company-a: the shared-tier sample company (Rida Naz's company on the live server)",
+    "company-b": "policies/company-b: the dedicated-tier sample company (Minahil Naz's company)"
+  },
+  "questions": [
+    { "id": "a1", "company": "company-a", "question": "Can I give a new shop 15% off their first order?", "expect": { "document": "discounts", "line": 1 } },
+    { "id": "a2", "company": "company-a", "question": "A buyer wants to place a huge order worth 700,000 rupees. How big a discount can I offer them?", "expect": { "document": "discounts", "line": 4 } },
+    { "id": "a3", "company": "company-a", "question": "The customer already opened the box and now wants to send it back. Is that allowed?", "expect": { "document": "returns", "line": 2 } },
+    { "id": "a4", "company": "company-a", "question": "When does a regular customer have to settle their invoice?", "expect": { "document": "credit-terms", "line": 1 } },
+    { "id": "a5", "company": "company-a", "question": "The delivery arrived broken. How quickly must the customer tell us?", "expect": { "document": "returns", "line": 3 } },
+    { "id": "a6", "company": "company-a", "question": "What's the best way to market our products on Instagram?", "expect": "abstain" },
+
+    { "id": "b1", "company": "company-b", "question": "Can I give a new shop 15% off their first order?", "expect": { "document": "discounts", "line": 1 } },
+    { "id": "b2", "company": "company-b", "question": "Can we take back frozen goods after they've been delivered?", "expect": { "document": "returns", "line": 4 } },
+    { "id": "b3", "company": "company-b", "question": "Which customers are allowed to buy from us on credit?", "expect": { "document": "credit-terms", "line": 1 } },
+    { "id": "b4", "company": "company-b", "question": "Is there a penalty if a customer pays their bill late?", "expect": { "document": "credit-terms", "line": 5 } },
+    { "id": "b5", "company": "company-b", "question": "Can I offer free delivery and a discount on the same order?", "expect": { "document": "discounts", "line": 5 } },
+    { "id": "b6", "company": "company-b", "question": "How do I reset my email password?", "expect": "abstain" }
+  ]
+}

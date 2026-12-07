@@ -1,0 +1,44 @@
+# Step 16 (carried from step 08): the retrieval question set runs on every change to the step, and
+# fails the build if search by meaning gets worse (book lesson 19.16).
+#
+# It uses the deterministic test embedder (--test): no network, no Cloudflare
+# login and no secrets, so it can run on every push. The numbers it must keep
+# are in step-16-security-hardening/evals/baseline.json. The measured run
+# with the real model (bge-m3) is `npm run eval:retrieval` on my machine.
+name: step-16 retrieval
+
+on:
+  push:
+    paths:
+      - "step-16-security-hardening/**"
+      - ".github/workflows/step-16-retrieval.yml"
+  pull_request:
+    paths:
+      - "step-16-security-hardening/**"
+      - ".github/workflows/step-16-retrieval.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-16-security-hardening
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # The scripts are TypeScript run directly by Node (type stripping).
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-16-security-hardening/package-lock.json
+      - run: npm ci
+      # Step 9: the widget bundle (dist/) is built, not committed; the server imports it.
+      - name: Build the widgets and pack the skills
+        run: npm run build
+      - name: Type-check (server, tests, scripts and widgets)
+        run: npx tsc && npx tsc -p widgets
+      - name: Retrieval question set (test embedder), fail on any drop
+        run: npm run eval:retrieval -- --test --check
