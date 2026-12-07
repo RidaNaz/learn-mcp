@@ -197,4 +197,7 @@ Earlier in the same Claude chat I set the target ("What are my company's sales s
 
 ## Reflection
 
-<!-- Three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own. -->
+- **What I learned:** An outbox saves the event with the order, so nothing is lost or sent twice.
+- **What was hard and how I got past it:** Claude couldn't load the skill, so I put the next steps in the tool's own reply.
+- **What I will learn next on my own:** How push delivery (`events/stream`) works with a stateless server.
+
