@@ -80,13 +80,25 @@
 
 ## What I built
 
-<!-- Rida: in your own words. -->
+In step 16 I hardened the Stockroom server against the risks in SECURITY.md, so that a model, a forged token or injected text can't make it do what the user didn't ask for.
+
+- Every destructive tool now asks for a yes the server can prove. The confirmation is sealed with HMAC and bound to the company, the user, the tool and the exact arguments, and it expires after 5 minutes. A forged, reused or edited one is refused and nothing changes.
+- Each tool needs its own OAuth scope (`sales:read`, `sales:write`, `company:admin`). A token without it gets 403 `insufficient_scope`, and the role check in D1 still runs after that.
+- Every write and every refusal leaves a row in an audit log in Neon that the server can add to and read, but never edit or delete.
+- Text that comes from people (names, CSV rows, policies, playbooks) is returned with the server's note that it is data, not instructions.
+- Every input has a length limit, errors are masked before they reach a log, and reads are rate-limited.
+- 24 new hardening tests try bad tokens, missing scopes, a foreign Origin, injected text, oversized input and leaky logs, and check the audit rows.
 
 ## Choices and why
 
-<!-- Rida: in your own words. -->
+- **Sealed state instead of storing pending confirmations.** The server stays stateless, like every step since 1, and the seal itself proves who asked, for which tool and with which arguments. A yes for one tool, company or version can't be replayed for another.
+- **The user types what they confirm** (the email, the document id, `CLEAR` or `REPLACE`) instead of ticking a box. One click on a card the model filled in proves little; typing the target proves the person read it.
+- **The confirmation key is its own Wrangler secret** (`CONFIRM_STATE_KEY`), not a constant and not `BETTER_AUTH_SECRET`. It can be rotated on its own, which only cancels open confirmations and signs nobody out.
+- **The audit log has no UPDATE or DELETE grant.** Even a bug in the server, or a prompt that talks it into something, can't rewrite the trail.
+- **The real defence against injection is on the server.** The untrusted-data note helps the model, but no write depends on what the model believes: it still needs the right scope, role, company and a sealed yes.
+- **Some tools are deliberately not confirmed** (`approve_report`, `update_company_settings`, `bulk_import_orders`). They can be undone or are already gated, and asking for everything would teach users to click yes without reading. The reasons are in SECURITY.md R3.
 
-**Who did what:** <!-- Rida: what Claude built, and what you decided, changed, tested or refused. -->
+**Who did what:** Claude wrote the code, the tests and SECURITY.md from my prompts. I reviewed and approved each prompt's plan, including which tools confirm and which not. I approved each migration and deploy, and ran every client test in Claude and ChatGPT myself. When ChatGPT kept step 15's old tools I recreated the connector, and I kept only screenshots where the server itself answered, not the model's own question.
 
 ## Problems hit
 
