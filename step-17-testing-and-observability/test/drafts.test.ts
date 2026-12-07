@@ -195,7 +195,9 @@ describe("per-user rate limit on write tools", () => {
     expect(read.isError).toBeFalsy();
   });
 
-  it("every write tool is limited and no read tool is (the limit is applied by readOnlyHint)", async () => {
+  // About 26 tool calls in a row, each opening a fresh Neon connection in tests (no Hyperdrive pool):
+  // ~31 s from Pakistan, more from GitHub's eastus2 runner to Neon in Singapore (7 Dec: timed out at 30 s in CI).
+  it("every write tool is limited and no read tool is (the limit is applied by readOnlyHint)", { timeout: 120_000 }, async () => {
     const { client } = await seededUser("Wajiha");
     await Promise.all(Array.from({ length: RATE_LIMIT.calls }, () => client.callTool({ name: "clear_draft", arguments: {} })));
     const { tools } = await client.listTools();

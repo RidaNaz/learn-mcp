@@ -248,7 +248,8 @@ describe("authority at run time: the publish step re-checks in D1", () => {
 });
 
 describe("durability: retries, failures and timeouts", () => {
-  it("a step that fails twice is retried and the run finishes with the same report as a clean run", { timeout: 60_000 }, async () => {
+  // Two full 12-month Workflow runs: ~40 s locally, over 60 s from GitHub's eastus2 runner to Neon in Singapore (7 Dec CI).
+  it("a step that fails twice is retried and the run finishes with the same report as a clean run", { timeout: 180_000 }, async () => {
     const { orgId, user } = await company("Fiza");
     const clean = await recordedReport(orgId, user.userId);
     await using cleanRun = await introspectWorkflowInstance(env.SALES_REPORT, clean.reportId);

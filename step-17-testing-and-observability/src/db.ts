@@ -72,9 +72,16 @@ export function salesDb(connectionString: string): SalesDb {
   return {
     async forTenant(tenant, work, options = {}) {
       const client = new Client({ connectionString });
-      // A connection error after the work is done (e.g. the socket closing as
-      // we end it) must not crash the request; log only the message, no rows.
-      client.on("error", (error) => logEvent({ event: "db_connection_error", requestId: tenant.requestId, orgId: tenant.orgId, message: errorSummary(error) }, "error"));
+      // A connection error must not crash the request; log only the message, no rows.
+      // Step 17: once we are closing the connection (the transaction has already
+      // committed or rolled back), the Workers socket closing fires "This socket
+      // has been closed". That is not a failure, and logging it at error level
+      // sent readers of the logs after a problem that wasn't there (7 Dec trace).
+      let closing = false;
+      client.on("error", (error) => {
+        if (closing) return;
+        logEvent({ event: "db_connection_error", requestId: tenant.requestId, orgId: tenant.orgId, message: errorSummary(error) }, "error");
+      });
       // Step 17: one span per transaction (connect, BEGIN, the work, COMMIT), so a
       // slow tool call shows whether the time went to the database.
       return inSpan("db.transaction", { orgId: tenant.orgId, requestId: tenant.requestId, readOnly: options.readOnly ?? false }, async () => {
@@ -82,6 +89,7 @@ export function salesDb(connectionString: string): SalesDb {
         try {
           return await inTenantTransaction(client, tenant.orgId, work, options.readOnly ?? false);
         } finally {
+          closing = true;
           await client.end().catch(() => {});
         }
       });
