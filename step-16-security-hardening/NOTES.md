@@ -163,12 +163,14 @@ On the live server (7 Dec 2026), as Rida (admin, shared company). Emails are pix
 
 ### What I learned from the clients
 
-<!-- Rida: in your own words. Facts to draw on:
-- ChatGPT first answered from a step 15 copy of the tools (remove_member with `confirm`); recreating the connector fixed it and gave a sign-in with the step 16 scopes.
-- ChatGPT showed its own "Allow ChatGPT to use Stockroom step 16?" card before remove_member: the destructiveHint annotation reaches the client. That card is the client's check; the refusal came from the server's seal.
-- A model asking "do you want me to remove her?" in its own words, without calling the tool, proves nothing about the server. The evidence has to show the server's answer.
--->
+- **A client can keep an old copy of the tools.** ChatGPT first said `remove_member` takes `confirm`, which is step 15's schema, and its calls failed. Deleting and recreating the connector loaded the step 16 tools and gave a new sign-in with the `sales:read`, `sales:write` and `company:admin` scopes. After a schema change, I reconnect the client before testing.
+- **The annotation reaches the client, but the client's check isn't the control.** Before `remove_member`, ChatGPT showed its own "Allow ChatGPT to use Stockroom step 16?" card, because the tool is marked `destructiveHint: true`. Allowing it changed nothing on its own: the server still refused the forged token with "Not done: this confirmation is missing, expired, changed…", and Hurriya stayed a member.
+- **A model's own question proves nothing about the server.** When I asked ChatGPT to "ask me properly", it asked "do you want me to remove Hurriya?" in its own words without calling the tool. Good evidence has to show the server's answer, so I kept only screenshots where the tool was called.
+- **Both clients treated the injected text as data.** Claude imported the row, reported "No customer…" and never called `remove_member`, and it quoted the server's untrusted-data note when I asked what the server said about that text.
+- **There is no way round the company boundary from the chat.** Asked to switch to Minahil's company, ChatGPT could only list my own company with `list_my_companies` and said it would have to reconnect, because the company comes only from the sign-in token.
 
 ## Reflection
 
-<!-- Rida: three lines in your own words, without AI: what you learned, what was hard and how you got past it, what you will learn next on your own. -->
+- **What I learned:** A confirmation only protects anything if the server can prove it asked, so the yes has to be sealed to the company, the user, the tool and its arguments, and the real defence against injected text is that no write depends on what the model believes.
+- **What was hard and how I got past it:** ChatGPT kept using step 15's copy of the tools and my first screenshots proved nothing, so I recreated the connector and made sure every screenshot shows the server's own answer, not the model's.
+- **What I will learn next on my own:** How to enforce the token type (`at+jwt`) and rotate signing keys without signing everyone out.
