@@ -1,0 +1,67 @@
+/*
+ * Shared widget styles. Colours and fonts come from the host's CSS variables
+ * (MCP Apps style variables, applied by useHostStyles), so the widget looks
+ * at home in Claude and ChatGPT, light or dark. The values after the commas
+ * are fallbacks for a host that sends none.
+ */
+:root {
+  --ink: var(--color-text-primary, #1f2328);
+  --sub: var(--color-text-secondary, #59636e);
+  --line: var(--color-border-primary, #d1d9e0);
+  --soft: var(--color-background-secondary, #f6f8fa);
+  --accent: var(--color-text-info, #0969da);
+  --bad: var(--color-text-danger, #cf222e);
+  --good: var(--color-text-success, #1a7f37);
+  --radius: var(--border-radius-md, 8px);
+  color-scheme: light dark;
+}
+:root[data-theme="dark"] {
+  --ink: var(--color-text-primary, #e6edf3);
+  --sub: var(--color-text-secondary, #9198a1);
+  --line: var(--color-border-primary, #3d444d);
+  --soft: var(--color-background-secondary, #151b23);
+  --accent: var(--color-text-info, #4493f8);
+  --bad: var(--color-text-danger, #f85149);
+  --good: var(--color-text-success, #3fb950);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  background: transparent; /* the host draws the card behind us */
+  color: var(--ink);
+  font: 14px/1.45 var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+.card { padding: 12px 14px; }
+h1 { font-size: 15px; margin: 0 0 2px; }
+.muted { color: var(--sub); margin: 0 0 10px; font-size: 13px; }
+.error { color: var(--bad); margin: 8px 0; }
+.ok { color: var(--good); margin: 8px 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--sub); font-weight: 600; font-size: 12px; }
+td.num, th.num { text-align: right; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover, tr.clickable:focus-visible { background: var(--soft); outline: none; }
+tr.detail td { background: var(--soft); }
+button {
+  font: inherit; color: var(--ink); background: var(--soft);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 5px 12px; cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+select, input {
+  font: inherit; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 8px;
+}
+label { display: block; font-size: 12px; color: var(--sub); margin: 10px 0 4px; }
+.row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.scroll { overflow-x: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg text { fill: var(--sub); font-size: 11px; }
+svg .bar { fill: var(--accent); }
+svg .bar:hover { opacity: 0.8; }
+svg .axis { stroke: var(--line); }
+details summary { cursor: pointer; color: var(--sub); font-size: 12px; margin-top: 8px; }
