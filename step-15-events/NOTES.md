@@ -153,11 +153,11 @@ npm run eval:retrieval -- --test --check   # what CI runs
 npm run dev
 ```
 
-**Fresh-clone check:** still to run before the step is tagged.
+**Fresh-clone check:** a clean copy of the tagged commit (`step-15-done`) passed `npm ci`, `npm run build` (widgets and skills bundle) and `npm run typecheck`.
 
 ## Tests
 
-**Full suite:** a second run on its own (7 Dec 2026) stopped partway with "Neon timeout" and "Engine was never started" from the local Workflow engine, and printed no count, so I don't count it. A clean full run is owed before the step is tagged. The earlier full run (6 Dec 2026) passed 457 of 463. The 6 failures were older lists (tools, migrations, cross-tenant sweep, skills) that didn't yet include the new tool, migration 0018 and the new skill. After adding them, those three files passed 76 of 76.
+**464 tests.** The full suite, run on its own (`npm test`, 485 s) on 7 Dec 2026 against the shared and dedicated `step-15-dev` branches, passed **464 of 464** in 26 files. Step 14 had 410. An earlier full run (6 Dec) passed 457 of 463: its 6 failures were older lists (tools, migrations, cross-tenant sweep, skills) that didn't yet include the new tool, migration 0018 and the new skill, fixed before this run. Two re-runs in between stopped partway (a Neon timeout, then the session ending) and printed no count.
 
 New or changed in this step:
 
