@@ -8,7 +8,8 @@
 
 - **Deployed:** 7 Dec 2026 (UTC).
   - First deploy: code version `c59e4d49-0c64-4c70-bad4-4134d33d3f29`, then `43d7b907-258d-4cc4-9de5-96d786c377cc` after the new secrets.
-  - Redeploy with the socket-log fix (see Problems hit): **`163298b3-3280-46be-aec7-dd44abe63217`**, the live version.
+  - Redeploy with the socket-log fix (see Problems hit): `163298b3-3280-46be-aec7-dd44abe63217`.
+  - Redeploy with the three tool-description changes from the manual pass (see Evals): **`80507db2-b710-4562-b0f4-d1647f60174d`**, the live version.
 - **No live migration needed:** step 17 adds no Neon migration. Both live `step-17` branches already had all 19 (`schema_migrations` counted 19 in each), and D1 said "No migrations to apply".
 - **Hyperdrive:** `04fe688a…` (`learn-mcp-2`) and `dfad8f8c…` (`learn-mcp-enterprise-2`). Before deploying I checked that both point at the live `step-17` branch hosts, connect as `app_rw`, and have caching disabled.
 - **New secrets:** a fresh `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY`, each 32 random bytes piped straight into `wrangler secret put`, never shown.
@@ -171,10 +172,17 @@ New or changed in this step:
 
 ## Evals
 
-_Results to come._
-
-- **Automated run:** not run, because I have no Claude API credits (see Known gaps). The script and the 30 prompts are in the repo, as the checklist asks.
-- **Manual pass:** all 30 prompts in claude.ai and in ChatGPT, first pass and final, are in `evals/manual-pass.md`.
+- **Automated run:** not run, because I have no Claude API credits (see Known gaps). The script and the 30 prompts are in the repo, as the checklist asks. A complete manual pass replaces it, as the README allows.
+- **Manual pass:** all 30 prompts, first pass and final, in `evals/manual-pass.md`. Manager prompts were run as Rida and staff prompts as Hurriya.
+  - **Claude (claude.ai): 28 of 30 on the first pass.** The two misses were on Sonnet 5.5:
+    - **Prompt 1** ("How much did we sell each month this year?"): Claude called `answer_business_question` and added up the totals itself, so no chart.
+    - **Prompt 25** ("Make me a sales report for January to June 2026"): Claude called `answer_business_question` three times and wrote the report itself, with no task-status widget.
+  - **The cause was overlapping descriptions.** `answer_business_question` sounded like a general sales tool, `get_sales_summary` also claimed ranked lists, and `generate_sales_report` described how it runs but not when to use it. I changed all three (table in `evals/manual-pass.md`) and redeployed.
+  - **Final:** both prompts passed after the change and a reconnect, but on Opus 5.5, which had already picked `get_sales_summary` for prompt 1 before the change. So the fix is shown to work with Opus; the Sonnet retry is still to do.
+  - **Prompts 15 and 29** first ran in one long chat, where they couldn't test what they should (no `view_draft` call; no draft left to clear). In a new chat both passed, and the 29 run showed the typed-CLEAR confirmation form.
+  - **Other connectors:** my Claude account has two other connectors with their own order tools. Claude picked Stockroom each time, but this is a real tool-choice risk.
+  - **Caveat:** most prompts ran in one chat per user, not one chat per prompt, so earlier answers could steer later ones.
+- **ChatGPT:** not run yet.
 
 ## Client testing
 

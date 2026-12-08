@@ -344,7 +344,8 @@ export function buildServer({ sales, db, tenant, cursors, members, settingsCache
       description:
         `Answer one of ten fixed sales questions about the user's own company, from its normalized sales database. Pick the question that matches what the user asked: ${questionList}. ` +
         "Optionally give a period (from and to, both included, as YYYY-MM-DD); without one it covers the last 12 full months. For 'last month', pass that month's first and last day. " +
-        "Every figure is in Pakistani rupees (PKR). This tool can't run custom SQL or answer other questions: if none fits, say so and suggest the closest one.",
+        "Every figure is in Pakistani rupees (PKR). This tool can't run custom SQL or answer other questions: if none fits, say so and suggest the closest one. " +
+        "Use it only for these fixed ranked or filtered questions. For sales totals over time or by group shown as a chart, use get_sales_summary; for a sales report, use generate_sales_report (or start_sales_report for a calendar year).",
       inputSchema: z
         .object({
           question: z.enum(QUESTION_NAMES).describe("Which question to answer"),
@@ -496,8 +497,8 @@ export function buildServer({ sales, db, tenant, cursors, members, settingsCache
     {
       title: "Sales summary",
       description:
-        "Show the user's company's sales totals as a bar CHART (in apps that show widgets; elsewhere as text) for a period, grouped by month, by product or by customer, plus the overall number of orders and revenue in PKR. " +
-        "Use it for trends and comparisons: 'chart our sales by month', 'how much did we sell…', 'which products/customers sell best'. Not for a list of individual orders: that is list_orders. Without a period it covers the last 12 full months. " +
+        "Show the user's company's sales totals over time or by group as a bar CHART (in apps that show widgets; elsewhere as text) for a period, grouped by month, by product or by customer, plus the overall number of orders and revenue in PKR. " +
+        "Use it for trends and comparisons: 'chart our sales by month', 'how much did we sell each month', 'break down our sales by customer'. For a ranked top-N or a filtered list ('top 5 products', 'customers who stopped buying'), answer_business_question is the better fit. Not for a list of individual orders: that is list_orders. Without a period it covers the last 12 full months. " +
         "Groups by product or customer come ranked by revenue, highest first, at most `limit` rows.",
       inputSchema: z
         .object({
@@ -1280,7 +1281,7 @@ export function buildServer({ sales, db, tenant, cursors, members, settingsCache
     {
       title: "Generate a sales report",
       description:
-        `Generate a sales report for the user's company over a run of months (from and to, as YYYY-MM, up to ${MAX_REPORT_MONTHS} months): orders, revenue, totals by month and the top products and customers. It runs as a durable background job. ` +
+        `Use this when the user asks for a sales report, or a report for a period, for example 'make me a sales report for January to June': do not write the report yourself from other tools' results. Generate a sales report for the user's company over a run of months (from and to, as YYYY-MM, up to ${MAX_REPORT_MONTHS} months): orders, revenue, totals by month and the top products and customers. It runs as a durable background job. ` +
         "In apps that support MCP tasks it returns a task the app tracks by itself; otherwise it returns a report ID: then check it with get_report_status. " +
         `A report longer than ${CONFIRM_ABOVE_MONTHS} months first counts its orders and asks the user who started it to confirm the size (in apps without tasks, get_report_status says so: ask the user, then call confirm_sales_report). ` +
         `Once built, a company admin approves it with approve_report. At most ${MAX_RUNNING_REPORTS} of a user's reports can be building at once; calling it again starts another report. For a single calendar year, start_sales_report does the same.`,
