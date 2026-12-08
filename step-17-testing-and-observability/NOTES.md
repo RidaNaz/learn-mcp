@@ -91,13 +91,23 @@ It exited with code 1. With the import removed, it prints `Architecture check pa
 
 ## What I built
 
-_To write in my own words._
+I added the checks a client would want before trusting this server, without adding any new tool.
+
+- **Tests I can trust.** The suite runs in the Workers runtime and now has 514 tests. New in this step are tests for two people in the same company: they see the same orders, but my draft, my imports and my cursor are invisible to my colleague, and no tool takes a user id.
+- **Evals.** I wrote 30 prompts, each with the tool I expect, and ran all of them by hand in claude.ai and in ChatGPT, as the manager and as a staff member. Claude got 28 of 30 right the first time and ChatGPT 29 of 30. Every miss was the model picking a tool whose description overlapped with the right one, so I fixed the wording and ran the prompt again.
+- **Seeing what happens.** Every tool call now writes one log line and appears as named spans in a Cloudflare trace. I found a false error in my own first trace (a "socket closed" message on a call that had worked) and fixed it.
+- **Architecture as the control.** `ARCHITECTURE.md` lists 5 rules and `check-architecture.sh` fails any change that breaks one. I broke rule A1 on purpose with a driver import in a tool, and the check failed, so I know it works.
+- **CI on every push.** It runs the architecture check, the type-check, the tests and the cross-tenant suite as its own step.
 
 ## Choices and why
 
-_To write in my own words._
+- **Manual evals instead of the automated run.** I have Claude Pro, which does not include API credits, and the README allows a complete manual pass in both clients. I still wrote `npm run evals` so it can be run later. The cost is that my pass depends on me typing each prompt and judging each answer.
+- **Fix the description, not the tool.** When Claude or ChatGPT picked the wrong tool, the cause was two descriptions that both sounded right ("any new orders?" fit `list_orders` and `list_recent_events`). I reworded the descriptions and kept all the tools. I did not remove or merge any, because the right tool was chosen every time once the wording was clear. I wrote each decision in `evals/tool-review.md`.
+- **Measure before blaming flakiness.** CI failed two tests that passed on my laptop. I measured them (31 s and 40 s locally) and found the cause: GitHub runs in Azure eastus2 and my Neon database is in Singapore, and every test call opens a new connection. So I raised those two time limits and wrote the reason down. I recorded two failures I could not explain as unexplained, instead of calling them flaky.
+- **Leave step 16 alone.** The false socket error exists in step 16 too, but step 16 is tagged and graded, so I fixed it in step 17 and wrote the gap into NOTES.
+- **Only count a run that tests the right thing.** Some of my first runs were invalid (a draft already placed, a member who never joined, a long chat that steered the answer). I reran them in a clean state and said so in `evals/manual-pass.md`, instead of counting a pass that proved nothing.
 
-**Who did what:** _to write in my own words._
+**Who did what:** Claude wrote the code, the tests, the scripts, the CI file and the first drafts of the tables, and drafted this write-up from our session, which I reviewed and approved. I ran every one of the 30 prompts myself in both clients and judged each result. I decided which misses were my own prompt mistakes, which were real description problems, and when a run did not count. I approved every deploy and every push, and I corrected Claude when it put my Claude results under ChatGPT.
 
 ## Problems hit
 
@@ -158,7 +168,7 @@ npm run dev
 
 ## Tests
 
-**514 tests.** The full suite, run on its own (`npm test`, 575 s) on 7 Dec 2026 against the shared and dedicated `step-17-dev` branches, passed **514 of 514** in 29 files. Step 16 had 505.
+**514 tests.** The full suite, run on its own (`npm test`, 575 s) on 7 Dec 2026 against the shared and dedicated `step-17-dev` branches, passed **514 of 514** in 29 files. Step 16 had 505. I ran it again on 8 Dec 2026, alone, after the last description changes (nothing else running): **514 of 514** in 29 files, 631 s.
 
 New or changed in this step:
 
@@ -169,7 +179,7 @@ New or changed in this step:
 | `events-flow.test.ts` | The relay test waits for the real consumer before faking a failed send (the race above) |
 | `drafts.test.ts`, `reports.test.ts` | Time limits for the two slow tests, as measured (120 s and 180 s) |
 
-**CI:** the first run of `step-17-ci.yml` (commit `b16f969`) had the architecture job passing and the tests job at 458 of 460 (the two timeouts above). The retrieval workflow passed.
+**CI:** the first run of `step-17-ci.yml` (commit `b16f969`) had the architecture job passing and the tests job at 458 of 460 (the two timeouts above). The retrieval workflow passed. I raised those two time limits and fixed the socket log; the next runs (`cb34d0f`, then `88b88bf`, run #3 in `ci.png`) passed everything: `architecture` (5 s) and `tests` (19 m 58 s), with the type-check, the 26-file suite and the 3-file cross-tenant suite each green as its own step.
 
 ## Evals
 
@@ -213,3 +223,7 @@ On the live server (7 Dec 2026), as Rida (admin, shared company).
 **Checked against the live database:** Rida's company has 224 orders, and the five newest are SO-1224, SO-1220, SO-1219, SO-1218 and SO-1217, as both clients show.
 
 ## Reflection
+
+- **What I learned:** a tool is only as good as its description. The same server picked the right tool on one model and the wrong one on another, and the same prompt behaved differently in a long chat and in a new one. So I now test one prompt per chat and treat the wording of a description as code that needs a test.
+- **What was hard and how I got past it:** the hardest part was knowing whether a miss was the server, the model or me. I did not call things flaky. When a prompt failed I looked for the cause: a stale chat, a wrong user, a draft that no longer existed, or a real overlap between two tools. I reran each in a clean state and wrote down what I found.
+- **What I will learn next on my own:** how to run the automated eval with API credits, so the 30 prompts can run after every change, and how to send the traces to an OpenTelemetry tool so I can watch more than one request.
