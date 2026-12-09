@@ -41,7 +41,7 @@ Workflow, a KV namespace, a Hyperdrive config or a secret (wrangler.jsonc).
 4. **eval-gate**: the step 17 eval script against staging, through the Claude
    API's MCP connector, failing below `evals/gate.json` (90%).
    - **No API key (my case now):** the gate fails closed. I run TEST-PLAN.md
-     section 1 (and the eval prompts in `evals/manual-pass.md` when tools or
+     rows 1, 2 and 6 (and the eval prompts in `evals/manual-pass.md` when tools or
      descriptions changed) against staging in claude.ai and ChatGPT myself, then
      start the workflow again with **Run workflow** and tick `manual_eval_pass`.
      The run summary records who confirmed it.
