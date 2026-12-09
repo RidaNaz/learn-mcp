@@ -227,3 +227,4 @@ On the live server (7 Dec 2026), as Rida (admin, shared company).
 - **What I learned:** a tool is only as good as its description. The same server picked the right tool on one model and the wrong one on another, and the same prompt behaved differently in a long chat and in a new one. So I now test one prompt per chat and treat the wording of a description as code that needs a test.
 - **What was hard and how I got past it:** the hardest part was knowing whether a miss was the server, the model or me. I did not call things flaky. When a prompt failed I looked for the cause: a stale chat, a wrong user, a draft that no longer existed, or a real overlap between two tools. I reran each in a clean state and wrote down what I found.
 - **What I will learn next on my own:** how to run the automated eval with API credits, so the 30 prompts can run after every change, and how to send the traces to an OpenTelemetry tool so I can watch more than one request.
+ 
