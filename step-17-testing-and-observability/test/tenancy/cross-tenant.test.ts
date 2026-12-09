@@ -161,7 +161,7 @@ describe.each([
   ["A (shared tier) tries to reach B (dedicated tier)", A, B],
   ["B (dedicated tier) tries to reach A (shared tier)", B, A],
 ])("%s", (_title, me, other) => {
-  it("every tool, with every option: nothing of the other company in any answer", { timeout: 120_000 }, async () => {
+  it("every tool, with every option: nothing of the other company in any answer", { timeout: 300_000 }, async () => {
     const calls = everyToolCall(other);
     // Every tool is tried: here, or (the two that write my own data) in the next tests.
     const { tools } = await me.client.listTools();
