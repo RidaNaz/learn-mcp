@@ -1,0 +1,255 @@
+# Step 18: CI/CD. Every push is tested; main goes to staging, is checked
+# there, and reaches production only after a person approves it.
+#
+#   architecture ─┐
+#   tests ────────┴─> deploy-staging ─> staging-checks ─> eval-gate ─> production
+#   (every push)       (main only)        (main only)      (main)      (approval)
+#
+#  - architecture, tests: as in step 17, on the step-18-ci Neon branches (never
+#    staging or production). The cross-tenant suite is its own step.
+#  - deploy-staging: migrates the step-18-staging branches and the staging D1,
+#    then `wrangler deploy --env staging` (learn-mcp-step-18-staging).
+#  - staging-checks: the deployed staging Worker answers like a protected MCP
+#    server, and the CROSS-TENANT SUITE RUNS AGAINST THE STAGING DATABASES
+#    (the README's checklist: "passes against staging before each production
+#    release"). It gives app_rw a new password on staging and updates the
+#    staging Hyperdrive configs with it, so the deployed Worker keeps working.
+#  - eval-gate: the step 17 eval script against staging, through the Claude
+#    API's MCP connector, failing below evals/gate.json. With no API key it
+#    FAILS CLOSED, unless the run was started by hand (Run workflow) with
+#    "manual_eval_pass" ticked, which records that I ran evals/manual-pass.md
+#    against staging myself. See RELEASE.md.
+#  - production: GitHub environment "production" with a required reviewer
+#    (me), so the job waits for approval. Migrates the step-18 branches and
+#    the production D1, deploys learn-mcp-step-18, and checks it.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   repository:  STEP18_CI_DATABASE_OWNER_URL, STEP18_CI_DATABASE_OWNER_URL_ENTERPRISE
+#   environment "staging":    CLOUDFLARE_API_TOKEN,
+#                STEP18_STAGING_DATABASE_OWNER_URL, STEP18_STAGING_DATABASE_OWNER_URL_ENTERPRISE,
+#                optional ANTHROPIC_API_KEY, STEP18_EVAL_CLIENT_ID, STEP18_EVAL_REFRESH_TOKEN
+#   environment "production": CLOUDFLARE_API_TOKEN,
+#                STEP18_PROD_DATABASE_OWNER_URL, STEP18_PROD_DATABASE_OWNER_URL_ENTERPRISE
+# Production secrets live only in the production environment, so no job can
+# read them before the approval.
+name: step-18 CI/CD
+
+on:
+  push:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18-ci.yml"
+  pull_request:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18-ci.yml"
+  workflow_dispatch:
+    inputs:
+      manual_eval_pass:
+        description: "No API key: I ran evals/manual-pass.md against staging myself and every prompt passed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+
+env:
+  STAGING_URL: https://learn-mcp-step-18-staging.ridanaaz.workers.dev
+  PRODUCTION_URL: https://learn-mcp-step-18.ridanaaz.workers.dev
+  # The staging Hyperdrive configs (wrangler.jsonc, env.staging).
+  STAGING_HYPERDRIVE: 2c17bfbaaee44bd18d30047e30b4fead
+  STAGING_HYPERDRIVE_ENTERPRISE: 3ba760640cd948c2ba411c3d2899be1b
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Architecture check (ARCHITECTURE.md)
+        run: bash scripts/check-architecture.sh
+
+  tests:
+    runs-on: ubuntu-latest
+    # Each run rotates app_rw's password on the CI branches: one run at a time.
+    concurrency:
+      group: step-18-ci-database
+      cancel-in-progress: false
+    env:
+      DATABASE_OWNER_URL: ${{ secrets.STEP18_CI_DATABASE_OWNER_URL }}
+      DATABASE_OWNER_URL_ENTERPRISE: ${{ secrets.STEP18_CI_DATABASE_OWNER_URL_ENTERPRISE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Build the widgets and pack the skills
+        run: npm run build
+      - name: Type-check (server, tests, scripts and widgets)
+        run: npx tsc && npx tsc -p widgets
+      - name: Connect the CI databases
+        run: |
+          if [ -z "$DATABASE_OWNER_URL" ] || [ -z "$DATABASE_OWNER_URL_ENTERPRISE" ]; then
+            echo "::error::The STEP18_CI_DATABASE_OWNER_URL secrets are not set, so the tests can't run (see the top of this file)."
+            exit 1
+          fi
+          # .env is git-ignored; it exists only on this runner. Values never reach the log.
+          printf 'DATABASE_OWNER_URL=%s\nDATABASE_OWNER_URL_ENTERPRISE=%s\n' "$DATABASE_OWNER_URL" "$DATABASE_OWNER_URL_ENTERPRISE" > .env
+          npm run db:migrate
+          npm run db:app-url
+          npm run db:app-url -- --database HYPERDRIVE_ENTERPRISE
+      - name: Tests (unit and integration over MCP)
+        run: npx vitest run --exclude "test/tenancy/**"
+      - name: Cross-tenant suite (tenant isolation)
+        run: npx vitest run test/tenancy
+      - name: Retrieval question set (test embedder), fail on any drop
+        run: npm run eval:retrieval -- --test --check
+      - name: Remove the runner's .env
+        if: always()
+        run: rm -f .env
+
+  deploy-staging:
+    needs: [architecture, tests]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ env.STAGING_URL }}/mcp
+    # Staging takes one release at a time, and the checks below must test the
+    # release this job deployed.
+    concurrency:
+      group: step-18-staging
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      DATABASE_OWNER_URL: ${{ secrets.STEP18_STAGING_DATABASE_OWNER_URL }}
+      DATABASE_OWNER_URL_ENTERPRISE: ${{ secrets.STEP18_STAGING_DATABASE_OWNER_URL_ENTERPRISE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Migrate the staging databases (Neon step-18-staging, D1 staging)
+        run: |
+          printf 'DATABASE_OWNER_URL=%s\nDATABASE_OWNER_URL_ENTERPRISE=%s\n' "$DATABASE_OWNER_URL" "$DATABASE_OWNER_URL_ENTERPRISE" > .env.staging
+          npm run db:migrate:staging
+          npm run auth:migrate:staging
+      - name: Deploy learn-mcp-step-18-staging
+        run: npm run deploy:staging -- --message "CI ${GITHUB_SHA::7}"
+      - name: Remove the runner's .env.staging
+        if: always()
+        run: rm -f .env.staging
+
+  staging-checks:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: step-18-staging
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      DATABASE_OWNER_URL: ${{ secrets.STEP18_STAGING_DATABASE_OWNER_URL }}
+      DATABASE_OWNER_URL_ENTERPRISE: ${{ secrets.STEP18_STAGING_DATABASE_OWNER_URL_ENTERPRISE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Build the widgets and pack the skills
+        run: npm run build
+      - name: Live checks on staging (401 + metadata + sign-in page)
+        run: bash scripts/live-check.sh "$STAGING_URL"
+      - name: Point the tests at the staging databases
+        run: |
+          printf 'DATABASE_OWNER_URL=%s\nDATABASE_OWNER_URL_ENTERPRISE=%s\n' "$DATABASE_OWNER_URL" "$DATABASE_OWNER_URL_ENTERPRISE" > .env
+          # A new app_rw password on staging, given to the staging Hyperdrive
+          # configs at the same time, and written to .env for the local runtime.
+          node --env-file=.env scripts/app-url.ts --env staging --hyperdrive "$STAGING_HYPERDRIVE" --write-env
+          node --env-file=.env scripts/app-url.ts --env staging --database HYPERDRIVE_ENTERPRISE --hyperdrive "$STAGING_HYPERDRIVE_ENTERPRISE" --write-env
+      - name: Cross-tenant suite against STAGING (tenant isolation)
+        run: npx vitest run test/tenancy
+      - name: Remove the runner's .env
+        if: always()
+        run: rm -f .env
+
+  eval-gate:
+    needs: staging-checks
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      EVAL_CLIENT_ID: ${{ secrets.STEP18_EVAL_CLIENT_ID }}
+      EVAL_REFRESH_TOKEN: ${{ secrets.STEP18_EVAL_REFRESH_TOKEN }}
+      MANUAL_EVAL_PASS: ${{ github.event_name == 'workflow_dispatch' && inputs.manual_eval_pass }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Eval gate (Claude API through the MCP connector, against staging)
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ] && [ -n "$EVAL_CLIENT_ID" ] && [ -n "$EVAL_REFRESH_TOKEN" ]; then
+            printf 'EVAL_CLIENT_ID=%s\nEVAL_REFRESH_TOKEN=%s\n' "$EVAL_CLIENT_ID" "$EVAL_REFRESH_TOKEN" > .env
+            EVAL_SERVER_URL="$STAGING_URL" node --env-file=.env scripts/evals.ts --gate
+            echo "Automated eval gate passed against $STAGING_URL." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$MANUAL_EVAL_PASS" = "true" ]; then
+            echo "::warning::No ANTHROPIC_API_KEY: released on the manual pass (evals/manual-pass.md) that ${GITHUB_ACTOR} confirmed against staging."
+            echo "Eval gate: **manual pass** confirmed by ${GITHUB_ACTOR} when starting this run (no API key). See RELEASE.md." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Eval gate closed: no ANTHROPIC_API_KEY (and eval sign-in) in the staging environment. Run evals/manual-pass.md against $STAGING_URL, then start this workflow with Run workflow and tick manual_eval_pass. See RELEASE.md."
+            exit 1
+          fi
+      - name: Remove the runner's .env
+        if: always()
+        run: rm -f .env
+
+  production:
+    needs: eval-gate
+    runs-on: ubuntu-latest
+    # The required reviewer on this environment is the manual approval.
+    environment:
+      name: production
+      url: ${{ env.PRODUCTION_URL }}/mcp
+    concurrency:
+      group: step-18-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      DATABASE_OWNER_URL: ${{ secrets.STEP18_PROD_DATABASE_OWNER_URL }}
+      DATABASE_OWNER_URL_ENTERPRISE: ${{ secrets.STEP18_PROD_DATABASE_OWNER_URL_ENTERPRISE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Migrate the production databases (Neon step-18, D1 production)
+        run: |
+          printf 'DATABASE_OWNER_URL=%s\nDATABASE_OWNER_URL_ENTERPRISE=%s\n' "$DATABASE_OWNER_URL" "$DATABASE_OWNER_URL_ENTERPRISE" > .env.production
+          npm run db:migrate:prod
+          npm run auth:migrate:remote
+      - name: Deploy learn-mcp-step-18 (production)
+        run: npm run deploy:production -- --message "CI ${GITHUB_SHA::7}, approved"
+      - name: Live checks on production
+        run: bash scripts/live-check.sh "$PRODUCTION_URL"
+      - name: Remove the runner's .env.production
+        if: always()
+        run: rm -f .env.production

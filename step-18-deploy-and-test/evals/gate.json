@@ -1,0 +1,4 @@
+{
+  "min_pass_rate": 0.9,
+  "why": "Step 18 release gate for npm run evals -- --gate: 27 of the 30 choice prompts (plus the connector ones) must pass. The step 17 manual pass scored 30/30 in both clients, so 90% leaves room for one or two model-side misses but blocks a real regression in tool names, descriptions or schemas. Change it only in a reviewed commit."
+}
