@@ -118,6 +118,7 @@ Stockroom's sales server now tells clients when something happens. Every new ord
   - **The tenant helper doesn't state its transaction isolation level** (Postgres default, read committed). The outbox is ordered by the per-company order lock, not by the isolation level.
   - **No live webhook receiver tested.** Neither of my clients receives webhooks, so webhook delivery is proven only by the tests, with a stand-in network.
   - **The live relay wasn't seen in the logs.** It logs only when it resends or fails, and the live events were published by the queue consumer within 7 s, so the relay had nothing to do.
+  - **Events can come out of order once their numbers cross a digit boundary** (found in step 18, 9 Dec, not fixed here). `src/outbox.ts` selects `seq::text AS seq` and then sorts with `ORDER BY seq`, which Postgres reads as the text column, so seq 98 sorts after 106. `list_recent_events` can then show an older order as the newest, and an `events/poll` page smaller than the backlog can skip an event just below the boundary. It needs more than 99 (then 999...) events in the database, which this step's tests never reached. Step 18 fixes it (`ORDER BY event_outbox.seq`) and adds a test with 10- and 11-digit seq values that fails on the old query.
 
 ## Carry-forward check
 

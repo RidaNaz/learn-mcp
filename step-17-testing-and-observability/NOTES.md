@@ -129,6 +129,7 @@ I added the checks a client would want before trusting this server, without addi
   - **No automated eval run yet.** I have no Claude API credits (Claude Pro doesn't include API access). `npm run evals` is written and typechecks, but has not been run; the manual pass replaces it.
   - **The spans aren't tested.** Locally nothing is traced, so they are proven only by the live trace (`trace.png`).
   - **Step 16 still logs the false socket error** (above).
+  - **Events can come out of order once their numbers cross a digit boundary** (found in step 18, 9 Dec, not fixed here). `src/outbox.ts` selects `seq::text AS seq` and then sorts with `ORDER BY seq`, which Postgres reads as the text column, so seq 98 sorts after 106. `list_recent_events` can then show an older order as the newest, and an `events/poll` page smaller than the backlog can skip an event just below the boundary. It needs more than 99 (then 999...) events in the database, which this step's tests never reached. Step 18 fixes it (`ORDER BY event_outbox.seq`) and adds a test with 10- and 11-digit seq values that fails on the old query.
 
 ## Carry-forward check
 
