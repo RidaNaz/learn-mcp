@@ -80,7 +80,7 @@ async function createOrder(c: Company, extra: Record<string, unknown> = {}): Pro
   return r.structuredContent as { order_ref: string; total: number };
 }
 type OutboxRow = { event_id: string; name: string; data: Record<string, unknown>; caused_by: string; seq: string };
-const outbox = (orgId: string) => owner().query(`SELECT event_id::text, name, data, caused_by, seq::text FROM public.event_outbox WHERE org_id = $1 ORDER BY seq`, [orgId]) as unknown as Promise<OutboxRow[]>;
+const outbox = (orgId: string) => owner().query(`SELECT event_id::text, name, data, caused_by, seq::text FROM public.event_outbox WHERE org_id = $1 ORDER BY event_outbox.seq`, [orgId]) as unknown as Promise<OutboxRow[]>;
 
 let a: Company;
 let b: Company;
@@ -366,7 +366,7 @@ describe("prompt 6: the fallback tool, company isolation end to end, duplicates"
     // Step 18: on 9 Dec one full run returned an older order (SO-1220) first
     // here and the companies were dropped before anyone could look. If it
     // happens again, the message shows the outbox in seq order, with times.
-    const seen = async () => JSON.stringify((await owner().query(`SELECT seq::text, name, data->>'orderId' AS order_ref, created_at FROM public.event_outbox WHERE org_id = $1 ORDER BY seq`, [a.orgId])));
+    const seen = async () => JSON.stringify((await owner().query(`SELECT seq::text, name, data->>'orderId' AS order_ref, created_at FROM public.event_outbox WHERE org_id = $1 ORDER BY event_outbox.seq`, [a.orgId])));
     if (mine.events[0]?.data.orderId !== saved.order_ref) console.error("list_recent_events order:", JSON.stringify(mine.events.map((e) => e.data.orderId)), "outbox:", await seen());
     expect(mine.events[0]!.data).toMatchObject({ orderId: saved.order_ref, customerName: "City Mart" });
     expect(mine.text).toContain(`"City Mart"`); // the name is JSON-quoted, as data

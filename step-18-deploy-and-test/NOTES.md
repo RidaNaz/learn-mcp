@@ -51,7 +51,8 @@ Production is on `81530c86` again.
 
 Full suite alone, dev databases connected (`step-18-dev`): **515/515, 29 files,
 513 s** (9 Dec). It took five runs to get there, and the failures were two
-different problems:
+different problems. A sixth run, on GitHub's runner, found one more copy of the
+first problem:
 
 | Run | Result | Cause |
 | --- | --- | --- |
@@ -60,14 +61,15 @@ different problems:
 | 3 | 421 passed, 93 skipped | DNS: two whole test files could not resolve Neon (Windows errors 11001/11002) |
 | 4 | 513/514 | the event bug again; a diagnostic printed the outbox and showed the text order |
 | 5 | **515/515** | Wi-Fi DNS switched to 1.1.1.1 / 8.8.8.8, bug fixed with a test |
+| 6 | CI: 1 of 26 files failed (`events-flow.test.ts`, "expected null to be 'PKR'") | the same text-sorting bug, in the test's own `outbox()` helper (`seq::text` with `ORDER BY seq`): `.at(-1)` picked an older event when the shared sequence crossed a digit boundary mid-test, so it only fails some runs. Fixed with `ORDER BY event_outbox.seq`; `events-flow.test.ts` 24/24 locally, full suite not re-run yet |
 
 - **The event-order bug.** `src/outbox.ts` selected `seq::text AS seq` and sorted
   with `ORDER BY seq`, which Postgres reads as the text output column, so seq 98
   sorted after 106. `list_recent_events` showed an older order as the newest,
   and an `events/poll` page could skip an event below a digit boundary. Fixed
   with `ORDER BY event_outbox.seq`; the new test uses 10- and 11-digit seq
-  values and fails on the old query. Steps 15 to 17 have the same code: written
-  there as a known gap.
+  values and fails on the old query. Steps 15 to 17 have the same code, and the
+  same test helper (run 6): written there as a known gap.
 - **The DNS stalls** were my machine, not the code: GitHub's runners and the
   deployed Worker never use my router.
 
@@ -94,6 +96,12 @@ reviewer's approval in the `production` GitHub environment).
   hand. [Run that stopped at the gate](https://github.com/RidaNaz/learn-mcp/actions/runs/48292292580).
 - Release steps, rollback and what to watch afterwards are in `RELEASE.md`;
   the version history is in `CHANGELOG.md`.
+
+- **What the runs showed.** Each push ran the pipeline through `architecture`,
+  `tests`, `deploy-staging` and `staging-checks` and stopped at the eval gate,
+  which is the intended behaviour with no API key. One run failed earlier, in
+  `tests`, because of the test-helper bug in the Tests section; the later jobs
+  were skipped, so nothing reached staging or production from that run.
 
 ## How to run
 
@@ -125,6 +133,15 @@ the same two prompts in each client:
 
 Rida's shared company caps new customers at 10% and her SO-1219 is City Mart
 (PKR 6,075), so the two companies give different answers to the same question.
+
+**Staging smoke test (the manual eval gate).** Before releasing, I ran TEST-PLAN
+rows 1, 2 and 6 by hand on the staging server in claude.ai, as the staging
+admin. The first attempt landed in the default company, which has no orders
+("0 of 0"), so I reconnected and chose the seeded company (217 orders). Then the
+orders table, order SO-1217 (staging's seed ends at SO-1217, so SO-1219 is
+correctly "not found"), the sales chart and the draft discard all worked. The
+staging audit log showed `clear_draft` as `confirmation_asked`, then `ok` a few
+seconds later, each time.
 
 **What I learned from the clients**
 
@@ -209,8 +226,8 @@ release process with two separate environments.
   `CHANGELOG.md`, and a practice release and rollback on production that took
   10 seconds to roll back.
 - **A cross-client test plan** (`TEST-PLAN.md`): 16 conversations that cover all
-  31 tools and all 4 widgets, run by hand in claude.ai, Claude Desktop and
-  ChatGPT against production, 16/16 in each.
+  31 tools and all 4 widgets, run by hand in claude.ai, Claude Desktop and ChatGPT against
+  production, 16/16 in each.
 - **A bug fix** found while testing: events were sorted as text, so
   `list_recent_events` could show an older event as the newest. It is fixed with
   a test, and recorded as a known gap in steps 15 to 17.
