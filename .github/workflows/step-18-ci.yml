@@ -17,7 +17,7 @@
 #  - eval-gate: the step 17 eval script against staging, through the Claude
 #    API's MCP connector, failing below evals/gate.json. With no API key it
 #    FAILS CLOSED, unless the run was started by hand (Run workflow) with
-#    "manual_eval_pass" ticked, which records that I ran evals/manual-pass.md
+#    "manual_eval_pass" ticked, which records that I ran the staging smoke test (TEST-PLAN.md rows 1, 2 and 6)
 #    against staging myself. See RELEASE.md.
 #  - production: GitHub environment "production" with a required reviewer
 #    (me), so the job waits for approval. Migrates the step-18 branches and
@@ -46,7 +46,7 @@ on:
   workflow_dispatch:
     inputs:
       manual_eval_pass:
-        description: "No API key: I ran evals/manual-pass.md against staging myself and every prompt passed"
+        description: "No API key: I ran the staging smoke test (TEST-PLAN.md rows 1, 2 and 6) myself and it passed"
         type: boolean
         default: false
 
@@ -209,10 +209,10 @@ jobs:
             EVAL_SERVER_URL="$STAGING_URL" node --env-file=.env scripts/evals.ts --gate
             echo "Automated eval gate passed against $STAGING_URL." >> "$GITHUB_STEP_SUMMARY"
           elif [ "$MANUAL_EVAL_PASS" = "true" ]; then
-            echo "::warning::No ANTHROPIC_API_KEY: released on the manual pass (evals/manual-pass.md) that ${GITHUB_ACTOR} confirmed against staging."
+            echo "::warning::No ANTHROPIC_API_KEY: released on the staging smoke test (TEST-PLAN.md rows 1, 2 and 6) that ${GITHUB_ACTOR} confirmed against staging."
             echo "Eval gate: **manual pass** confirmed by ${GITHUB_ACTOR} when starting this run (no API key). See RELEASE.md." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::error::Eval gate closed: no ANTHROPIC_API_KEY (and eval sign-in) in the staging environment. Run evals/manual-pass.md against $STAGING_URL, then start this workflow with Run workflow and tick manual_eval_pass. See RELEASE.md."
+            echo "::error::Eval gate closed: no ANTHROPIC_API_KEY (and eval sign-in) in the staging environment. Run TEST-PLAN.md rows 1, 2 and 6 against $STAGING_URL, then start this workflow with Run workflow and tick manual_eval_pass. See RELEASE.md."
             exit 1
           fi
       - name: Remove the runner's .env
