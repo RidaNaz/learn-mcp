@@ -71,5 +71,134 @@ different problems:
 - **The DNS stalls** were my machine, not the code: GitHub's runners and the
   deployed Worker never use my router.
 
-<!-- TODO (Rida): What I built, Choices and why, client testing (TEST-PLAN.md results),
-     CI/CD run links, Who did what, defence link, Reflection: in my own words. -->
+
+## CI/CD (`.github/workflows/step-18-ci.yml`)
+
+Jobs, in order: **architecture** (`scripts/check-architecture.sh`), **tests**
+(typecheck, the full suite, the cross-tenant suite as its own step, the
+retrieval question set), **deploy-staging** (migrations, then deploy),
+**staging-checks** (live checks, then the cross-tenant suite against the
+staging databases), **eval-gate** and **production** (needs a required
+reviewer's approval in the `production` GitHub environment).
+
+- **Secrets are per environment.** The `staging` and `production` environments
+  each hold their own `CLOUDFLARE_API_TOKEN` and Neon owner URLs, so a staging
+  job cannot reach production. The CI token is scoped to the one Cloudflare
+  account that holds step 18; the Workers AI token on my machine is a separate,
+  read-only token.
+- **The eval gate fails closed.** It calls the Claude API through the MCP
+  connector against staging and needs `ANTHROPIC_API_KEY`. I have no API key,
+  so the gate cannot pass by itself: the run stops there and production never
+  deploys. The only way past it is `workflow_dispatch` with `manual_eval_pass`
+  ticked, which I do only after running TEST-PLAN rows 1, 2 and 6 on staging by
+  hand. [Run that stopped at the gate](https://github.com/RidaNaz/learn-mcp/actions/runs/48292292580).
+- Release steps, rollback and what to watch afterwards are in `RELEASE.md`;
+  the version history is in `CHANGELOG.md`.
+
+## How to run
+
+From `step-18-deploy-and-test/`:
+
+1. `npm ci`
+2. `npm run typecheck` (builds the widgets and skills first, then `wrangler types && tsc`)
+3. `npm test` (needs `.env` with the dev Neon owner URLs, `npm run db:app-url` once)
+4. `npm run dev` for the local Worker, with `.dev.vars` made from `.dev.vars.example`
+5. `npm run deploy:staging`, then `bash scripts/live-check.sh <staging-url>`
+6. `npm run deploy:production` only after the pipeline's approval, or by hand for a practice release
+
+Database and data scripts have a `:staging` and `:prod` form (`db:migrate`,
+`db:seed`, `embed`), each reading its own git-ignored env file.
+
+## Client testing
+
+I ran the 16 conversations in `TEST-PLAN.md` by hand against **production** in
+claude.ai, Claude Desktop and ChatGPT: **16/16 in each client** (the table in
+that file has every prompt, the tools and widgets it should show, and the
+result per client). The screenshots are the cross-company check, row 16, with
+the same two prompts in each client:
+
+| Screenshot | Client | User and company | Question | What it shows |
+| --- | --- | --- | --- | --- |
+| `claude.png` | claude.ai | Minahil, dedicated company | "Can I give a new customer 15% off their first order?" then "Pull up order SO-1219." | The 5% cap (Discounts rule 1) and the 8% bulk rule, and her own SO-1219 (Al-Noor General Store, PKR 6,200) |
+| `chatgpt.png` | ChatGPT | Minahil | the same two | The same 5% answer with its policy reference, and Al-Noor's SO-1219 |
+| `claude-desktop.png` | Claude Desktop | Minahil | the same two | The same answers, plus her own `company-playbook` skill loaded |
+
+Rida's shared company caps new customers at 10% and her SO-1219 is City Mart
+(PKR 6,075), so the two companies give different answers to the same question.
+
+**What I learned from the clients**
+
+- A confirmation looks different in each client: claude.ai shows a form where I
+  type `CLEAR`, Claude Desktop shows an inline form, and ChatGPT asks in chat
+  (the two-call fallback). The server's audit log recorded each as asked, then
+  confirmed, so all three worked.
+- The model never sees the form. After I confirmed in Desktop, Claude said the
+  server "skipped its confirmation", which was wrong.
+- A confirmed overwrite is still an overwrite. Claude reused the policy id
+  `returns` for a test document and my confirmation replaced the real policy.
+  I restored it from `policies/company-a/returns.md` with `npm run embed:prod`.
+- Claude Desktop labels widgets "Unverified" and cannot switch company from the
+  chat, which is why there is no switch-company tool.
+- Only claude.ai needed a nudge to pick the Stockroom connector on a first prompt.
+
+## Carry-forward check
+
+Checked in step 18, with tests:
+
+- Forced RLS, the `app_rw` role and the tenant module: `test/tenant.test.ts`,
+  `test/isolation.test.ts`, `test/tenancy/`.
+- The cross-tenant suite, as its own CI step, also run against staging before
+  production.
+- The retrieval question set in CI (`npm run eval:retrieval -- --test --check`).
+- Server-side confirmation for all 4 `destructiveHint: true` tools
+  (`clear_draft`, `add_policy_document`, `update_company_playbook`,
+  `remove_member`): each calls `confirmed(...)` with the sealed `requestState`
+  (key `CONFIRM_STATE_KEY`, a Wrangler secret): `test/confirm.test.ts`.
+- The architecture check (`ARCHITECTURE.md`, `scripts/check-architecture.sh`) in CI.
+- Background authority re-checks (steps 12 to 16): unchanged, covered by
+  `test/imports.test.ts`, `test/reports.test.ts`, `test/events-flow.test.ts`
+  and `test/tasks.test.ts`.
+- TypeScript 7.0.2, no `nodejs_compat`.
+
+## Known gaps
+
+- **Concurrent clients share one draft and one playbook.** Drafts and the
+  playbook are per user, so the same user in two clients edits the same one.
+  `update_company_playbook` has no base-version input, so a stale edit can
+  overwrite a newer one (a confirmation protects against accidents, not races).
+- **No tool revokes an invitation.** `invite_member` makes a one-time link;
+  inviting the same email again replaces it, but an unused link cannot be cancelled.
+- **No tool deletes a policy document**, so test documents stay (`sample-returns`,
+  `deliveries`, `basic-sales-policy` in my company).
+- **`scripts/tenant-tier.ts` has no `--env` flag**, so it would act on production.
+  I set the staging test companies with a scoped D1 update instead.
+- **No custom domain and no API key for the automated eval gate** (above).
+- The event-order bug is also in steps 15 to 17 (noted in their NOTES).
+
+## Who did what
+
+<!-- TODO (Rida): in my own words. Facts to use: Claude wrote the staging and
+     production config, the pipeline, RELEASE.md, TEST-PLAN.md and the
+     event-order fix; I created the Cloudflare account and tokens, set the GitHub
+     secrets and approvals, ran every client test by hand, and decided to test
+     on production, to shorten the test plan to 16 conversations, and what to
+     restore after the Returns overwrite. -->
+
+## What I built
+
+<!-- TODO (Rida): in my own words. -->
+
+## Choices and why
+
+<!-- TODO (Rida): in my own words (for example: why a third account, why staging
+     and production share nothing, why the eval gate fails closed, why production
+     needs an approval, why I tested on production). -->
+
+## Defence
+
+<!-- TODO (Rida): unlisted video link (milestone step). -->
+
+## Reflection
+
+<!-- TODO (Rida): three lines, written without AI: what I learned; what was hard
+     and how I got past it; what I will learn next on my own. -->
