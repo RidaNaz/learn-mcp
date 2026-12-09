@@ -47,6 +47,18 @@
 
 Production is on `81530c86` again.
 
+## The release through the pipeline (9 Dec 2026, production)
+
+Run #6 (a manual run of `step-18 CI/CD` on `b3f1d4c`, with the staging smoke
+test ticked) passed architecture, tests, deploy-staging, staging-checks and
+eval-gate, then waited for my approval in the `production` environment. I
+approved it at 15:25 UTC and CI deployed version `72bafe62` ("CI b3f1d4c,
+approved"). `scripts/live-check.sh` passed 7/7 against production afterwards.
+The next commit, `e691104`, only changes two lines of a test helper and NOTES,
+so the code that is live is the code run #7's tests passed on. Run #7 stopped at
+the eval gate because a push cannot tick the manual box, which is the gate
+working as designed.
+
 ## Tests
 
 Full suite alone, dev databases connected (`step-18-dev`): **515/515, 29 files,
@@ -102,6 +114,12 @@ reviewer's approval in the `production` GitHub environment).
   which is the intended behaviour with no API key. One run failed earlier, in
   `tests`, because of the test-helper bug in the Tests section; the later jobs
   were skipped, so nothing reached staging or production from that run.
+- **Why a push run is red.** A push run ends red at the `eval-gate` job, on
+  purpose: the gate fails closed without an `ANTHROPIC_API_KEY`, and a push
+  cannot tick `manual_eval_pass`, so `production` is skipped. I would rather
+  have a gate that refuses than one that opens by itself. A release is a manual
+  run with the staging smoke test ticked and my approval of `production`; the
+  last such run is on the commit I tagged, and it is green.
 
 ## How to run
 
