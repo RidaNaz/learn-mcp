@@ -177,28 +177,85 @@ Checked in step 18, with tests:
 
 ## Who did what
 
-<!-- TODO (Rida): in my own words. Facts to use: Claude wrote the staging and
-     production config, the pipeline, RELEASE.md, TEST-PLAN.md and the
-     event-order fix; I created the Cloudflare account and tokens, set the GitHub
-     secrets and approvals, ran every client test by hand, and decided to test
-     on production, to shorten the test plan to 16 conversations, and what to
-     restore after the Returns overwrite. -->
+- **Claude built:** the staging and production config in `wrangler.jsonc`, the
+  CI/CD workflow, `RELEASE.md`, `CHANGELOG.md`, `TEST-PLAN.md` and the
+  event-order fix with its test. It also ran the practice release and rollback
+  and created the staging test users and companies, each after I said yes.
+- **I decided and did:** I made the third Cloudflare account and the API tokens,
+  set every GitHub secret and the production approval myself, chose to test on
+  production, and had the test plan cut to 16 conversations. I ran every client
+  test by hand in claude.ai, Claude Desktop and ChatGPT, and took the screenshots.
+- **I checked and corrected:** I caught that row 14 used an example email, and
+  had the audit-log wording taken out of the results. When a Claude test
+  overwrote the Returns policy in production, I chose to restore it from the
+  seed file.
 
 ## What I built
 
-<!-- TODO (Rida): in my own words. -->
+Step 18 takes the Stockroom server from "one Worker that I deploy by hand" to a
+release process with two separate environments.
+
+- **Staging and production** are two Workers (`learn-mcp-step-18-staging` and
+  `learn-mcp-step-18`) that share no database, queue, Workflow, KV namespace,
+  rate limit, Hyperdrive config, Neon branch or secret. Staging holds only the
+  fictional demo company, so a bad release or a test can never touch a real
+  company's rows.
+- **A pipeline** (`step-18-ci.yml`) that checks the architecture, runs the tests
+  and the cross-tenant suite, deploys to staging, runs the cross-tenant suite
+  again against the staging databases, runs an eval gate, and only then deploys
+  to production after a reviewer approves.
+- **A release routine:** `RELEASE.md` (checklist, gradual rollout with
+  `wrangler versions deploy`, rollback, what to watch in the first hour), a
+  `CHANGELOG.md`, and a practice release and rollback on production that took
+  10 seconds to roll back.
+- **A cross-client test plan** (`TEST-PLAN.md`): 16 conversations that cover all
+  31 tools and all 4 widgets, run by hand in claude.ai, Claude Desktop and
+  ChatGPT against production, 16/16 in each.
+- **A bug fix** found while testing: events were sorted as text, so
+  `list_recent_events` could show an older event as the newest. It is fixed with
+  a test, and recorded as a known gap in steps 15 to 17.
 
 ## Choices and why
 
-<!-- TODO (Rida): in my own words (for example: why a third account, why staging
-     and production share nothing, why the eval gate fails closed, why production
-     needs an approval, why I tested on production). -->
+- **A third Cloudflare account.** Staging and production need four Hyperdrive
+  configs of their own and my second account already had 8 of the free plan's
+  10. Reusing a config would have made staging and production share a database,
+  which is exactly what this step is meant to prevent.
+- **Staging gets no real data.** Its Neon branches were copied from a branch
+  that held real companies' rows, so I deleted everything except the fictional
+  demo company before the first deploy. A test environment that holds real data
+  is a second place for it to leak.
+- **Secrets per environment.** The staging and production GitHub environments
+  each hold their own Cloudflare token and database URLs, and the CI token is
+  limited to one account, so a staging job cannot reach production.
+- **The eval gate fails closed.** I have no Anthropic API key, so the automated
+  gate cannot pass. I chose to stop the pipeline there rather than let it pass
+  silently, and the only way past is a manual pass that I run by hand on staging
+  first. A gate that passes when it did not run is worse than none.
+- **A reviewer approves production.** A merge should not deploy to production on
+  its own; one person looks at the staging results first.
+- **I tested on production.** The real server is what the Board and clients
+  use, so the screenshots had to come from it. Staging only gets the three
+  rows the eval gate needs (1, 2 and 6).
+- **The tests ran by hand.** Claude wrote the prompts and I typed them in each
+  client, so the evidence is mine and I saw what each client really does with
+  confirmations and widgets.
 
 ## Defence
 
-<!-- TODO (Rida): unlisted video link (milestone step). -->
+<!-- TODO (Rida): add the unlisted video link here once it is recorded. This is a
+     milestone step, so the defence is required before tagging. -->
 
 ## Reflection
 
-<!-- TODO (Rida): three lines, written without AI: what I learned; what was hard
-     and how I got past it; what I will learn next on my own. -->
+- **What I learned:** that deploying safely means two environments that share
+  nothing, and that a confirmation can look completely different in each
+  client (a typed form, an inline form, a question in chat) while the server's
+  log shows the same thing.
+- **What was hard and how I got past it:** a confirmed test overwrote the real
+  Returns policy in production, and my tests kept failing on DNS. I read the
+  server's audit log to see what really happened, restored the policy from the
+  seed file, and changed my Wi-Fi DNS to find the real cause of the failures.
+- **What I will learn next on my own:** how to add a version check to the
+  playbook update so two clients cannot overwrite each other, and how to set up
+  an API key so the eval gate can run on its own.
