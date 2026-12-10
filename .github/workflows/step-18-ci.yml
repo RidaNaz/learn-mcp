@@ -17,7 +17,7 @@
 #  - eval-gate: the step 17 eval script against staging, through the Claude
 #    API's MCP connector, failing below evals/gate.json. With no API key it
 #    FAILS CLOSED, unless the run was started by hand (Run workflow) with
-#    "manual_eval_pass" ticked, which records that I ran the staging smoke test (TEST-PLAN.md rows 1, 2 and 6)
+#    "manual_eval_pass" ticked (a push runs everything up to the staging checks; the gate and production run only on a manual run), which records that I ran the staging smoke test (TEST-PLAN.md rows 1, 2 and 6)
 #    against staging myself. See RELEASE.md.
 #  - production: GitHub environment "production" with a required reviewer
 #    (me), so the job waits for approval. Migrates the step-18 branches and
@@ -187,6 +187,11 @@ jobs:
 
   eval-gate:
     needs: staging-checks
+    # A release is always a manual run (Run workflow). A push stops after the
+    # staging checks: this job and production are skipped, so nothing can reach
+    # production from a push, and the push run is green. The gate itself is
+    # unchanged: on a manual run it still fails closed without a pass.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: staging
     env:

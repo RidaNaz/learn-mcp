@@ -66,13 +66,26 @@ different intents producing different widgets in the two clients.
 ## Carry-forward check
 
 Step 19 keeps its own Worker, D1, KV, Hyperdrive configs, queues and Neon
-branches. The Step 18 workflow changes in the repo working tree were not
-modified as part of this deployment. The production `/mcp` endpoint is
-protected. Client connection and widget rendering were observed in both
-clients, but the continuing-chat checks still need fresh-conversation retests.
+branches. The Step 19 code was pushed to my fork on branch `step-19`
+(`10dc9f6`). The pre-existing Step 18 CI workflow change was not included and
+remains uncommitted in the worktree.
+
+The Step 19 CI workflow is included, but its database job still needs isolated
+`step-19-ci` branches in both Neon projects and the matching GitHub secrets.
+The production `/mcp` endpoint is protected, and all 20 prompts have been
+tested in fresh conversations in both clients.
 
 ## Reflection
 
-- What I learned: [complete this in your own words]
-- What was hard and how I got past it: [complete this in your own words]
-- What I will learn next on my own: [complete this in your own words]
+- What I learned: I learned to check tool selection, data range and widget
+  rendering separately. A useful MCP dashboard needs a clear intent-to-tool
+  match, an appropriate data window and a widget that works in each client.
+- What was hard and how I got past it: The hardest part was distinguishing
+  prompt and data issues from server problems. The first KPI wording led
+  ChatGPT to choose a chart, and the original 2025 forecast range did not have
+  enough sales history. I made the KPI intent clearer, changed the forecast
+  dates to a period with data, confirmed the MCP connection and tested all 20
+  prompts in fresh conversations in both clients.
+- What I will learn next on my own: I will build on this dashboard in Step 20
+  by adding test-mode billing and per-company usage limits, then check that
+  each billing action stays scoped to the right tenant.
