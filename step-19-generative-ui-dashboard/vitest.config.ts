@@ -23,8 +23,6 @@ function envFile(path: string): Record<string, string> {
 // the catalog, with the owner role. Both come from .env. See NOTES.md.
 // The dedicated (enterprise) tier has its own dev branch, in its own Neon
 // project, with its own owner URL and local Hyperdrive string.
-// Step 17: CI writes its own .env (owner URLs of the step-19-ci branches from
-// GitHub secrets, then `npm run db:app-url`), so this file is the only source.
 const vars = envFile("./.env");
 const {
   DATABASE_OWNER_URL,
@@ -50,9 +48,8 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
-        // No remote bindings: the AI binding is never called in tests (they
-        // use the test embedder below), so tests need no network for it and
-        // no Cloudflare login, in CI too.
+        // The AI binding is never called in tests; the deterministic embedder
+        // below means tests don't need a remote Workers AI binding.
         remoteBindings: false,
         miniflare: {
           bindings: {

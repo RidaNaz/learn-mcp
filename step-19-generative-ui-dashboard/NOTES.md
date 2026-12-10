@@ -66,12 +66,8 @@ different intents producing different widgets in the two clients.
 ## Carry-forward check
 
 Step 19 keeps its own Worker, D1, KV, Hyperdrive configs, queues and Neon
-branches. The Step 19 code was pushed to my fork on branch `step-19`
-(`10dc9f6`). The pre-existing Step 18 CI workflow change was not included and
-remains uncommitted in the worktree.
+branches. The code is pushed to my fork on branch `step-19`.
 
-The Step 19 CI workflow is included, but its database job still needs isolated
-`step-19-ci` branches in both Neon projects and the matching GitHub secrets.
 The production `/mcp` endpoint is protected, and all 20 prompts have been
 tested in fresh conversations in both clients.
 
