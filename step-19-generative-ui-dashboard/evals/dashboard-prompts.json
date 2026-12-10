@@ -1,0 +1,205 @@
+{
+  "about": "Twenty read-only, realistic dashboard prompts for step 19. Run each as a fresh conversation in claude.ai and ChatGPT. A pass requires the expected first tool call and the named widget to render; the MCP connector eval cannot confirm rendering.",
+  "prompts": [
+    {
+      "id": 1,
+      "who": "manager",
+      "prompt": "How did we do last quarter, from July 1 through September 30, 2026?",
+      "expect": {
+        "tool": "get_dashboard_overview",
+        "args": { "from": "2026-07-01", "to": "2026-09-30" },
+        "widget": "kpi-cards"
+      }
+    },
+    {
+      "id": 2,
+      "who": "manager",
+      "prompt": "Give me a sales snapshot for January 1 through December 31, 2026.",
+      "expect": {
+        "tool": "get_dashboard_overview",
+        "args": { "from": "2026-01-01", "to": "2026-12-31" },
+        "widget": "kpi-cards"
+      }
+    },
+    {
+      "id": 3,
+      "who": "manager",
+      "prompt": "Give me a KPI snapshot for April through June 2026, including revenue, order count and their changes against the preceding same-length period.",
+      "expect": {
+        "tool": "get_dashboard_overview",
+        "args": { "from": "2026-04-01", "to": "2026-06-30" },
+        "widget": "kpi-cards"
+      }
+    },
+    {
+      "id": 4,
+      "who": "manager",
+      "prompt": "Show the sales overview for October 2026, including average order value.",
+      "expect": {
+        "tool": "get_dashboard_overview",
+        "args": { "from": "2026-10-01", "to": "2026-10-31" },
+        "widget": "kpi-cards"
+      }
+    },
+    {
+      "id": 5,
+      "who": "manager",
+      "prompt": "Based on our sales from January 1 through October 31, 2026, project the next three months.",
+      "expect": {
+        "tool": "get_sales_forecast",
+        "args": { "from": "2026-01-01", "to": "2026-10-31", "months_ahead": 3 },
+        "widget": "sales-chart"
+      }
+    },
+    {
+      "id": 6,
+      "who": "manager",
+      "prompt": "Use January 1 through October 31, 2026 as the baseline and forecast six months ahead.",
+      "expect": {
+        "tool": "get_sales_forecast",
+        "args": { "from": "2026-01-01", "to": "2026-10-31", "months_ahead": 6 },
+        "widget": "sales-chart"
+      }
+    },
+    {
+      "id": 7,
+      "who": "manager",
+      "prompt": "Using sales from January 1 through September 30, 2026, project revenue for the next quarter.",
+      "expect": {
+        "tool": "get_sales_forecast",
+        "args": { "from": "2026-01-01", "to": "2026-09-30", "months_ahead": 3 },
+        "widget": "sales-chart"
+      }
+    },
+    {
+      "id": 8,
+      "who": "manager",
+      "prompt": "Chart our monthly revenue from January through June 2026.",
+      "expect": {
+        "tool": "get_sales_summary",
+        "args": { "group_by": "month", "from": "2026-01-01", "to": "2026-06-30" },
+        "widget": "sales-chart"
+      }
+    },
+    {
+      "id": 9,
+      "who": "manager",
+      "prompt": "Make a chart of revenue by customer for January through December 2026.",
+      "expect": {
+        "tool": "get_sales_summary",
+        "args": { "group_by": "customer", "from": "2026-01-01", "to": "2026-12-31" },
+        "widget": "sales-chart"
+      }
+    },
+    {
+      "id": 10,
+      "who": "manager",
+      "prompt": "Compare revenue by product in a chart for the second quarter of 2026.",
+      "expect": {
+        "tool": "get_sales_summary",
+        "args": { "group_by": "product", "from": "2026-04-01", "to": "2026-06-30" },
+        "widget": "sales-chart"
+      }
+    },
+    {
+      "id": 11,
+      "who": "manager",
+      "prompt": "Show our monthly sales chart for October through December 2026.",
+      "expect": {
+        "tool": "get_sales_summary",
+        "args": { "group_by": "month", "from": "2026-10-01", "to": "2026-12-31" },
+        "widget": "sales-chart"
+      }
+    },
+    {
+      "id": 12,
+      "who": "manager",
+      "prompt": "Put our five highest-revenue products from 2026 in a table.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": { "question": "top_products", "from": "2026-01-01", "to": "2026-12-31", "limit": 5 },
+        "widget": "data-table"
+      }
+    },
+    {
+      "id": 13,
+      "who": "manager",
+      "prompt": "Show the ten best customers by revenue for 2026 in a table.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": { "question": "best_customers", "from": "2026-01-01", "to": "2026-12-31", "limit": 10 },
+        "widget": "data-table"
+      }
+    },
+    {
+      "id": 14,
+      "who": "manager",
+      "prompt": "Which products were slow movers from January through December 2026? Show me the top five in a table.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": { "question": "slow_movers", "from": "2026-01-01", "to": "2026-12-31", "limit": 5 },
+        "widget": "data-table"
+      }
+    },
+    {
+      "id": 15,
+      "who": "manager",
+      "prompt": "List customers who have not bought recently, using the 2026 sales period.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": { "question": "inactive_customers", "from": "2026-01-01", "to": "2026-12-31" },
+        "widget": "data-table"
+      }
+    },
+    {
+      "id": 16,
+      "who": "manager",
+      "prompt": "Give me a table of monthly revenue from January through December 2026.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": { "question": "monthly_revenue", "from": "2026-01-01", "to": "2026-12-31" },
+        "widget": "data-table"
+      }
+    },
+    {
+      "id": 17,
+      "who": "manager",
+      "prompt": "Show the top five products by revenue for the last 12 complete months as a table.",
+      "expect": {
+        "tool": "answer_business_question",
+        "args": { "question": "top_products", "limit": 5 },
+        "widget": "data-table"
+      }
+    },
+    {
+      "id": 18,
+      "who": "staff",
+      "prompt": "Show me the latest orders in an interactive table.",
+      "expect": {
+        "tool": "list_orders",
+        "args": {},
+        "widget": "orders-table"
+      }
+    },
+    {
+      "id": 19,
+      "who": "staff",
+      "prompt": "Show City Mart's orders from October through November 2026 in a table.",
+      "expect": {
+        "tool": "list_orders",
+        "args": { "customer": "City Mart", "from": "2026-10-01", "to": "2026-11-30" },
+        "widget": "orders-table"
+      }
+    },
+    {
+      "id": 20,
+      "who": "staff",
+      "prompt": "Where did I leave off? Summarize my draft order and latest import.",
+      "expect": {
+        "tool": "get_my_workspace_status",
+        "args": {},
+        "widget": "kpi-cards"
+      }
+    }
+  ]
+}
