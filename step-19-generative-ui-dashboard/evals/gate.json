@@ -1,0 +1,4 @@
+{
+  "min_pass_rate": 0.9,
+  "why": "Step 19 model-selection gate for npm run evals -- --gate. It requires at least 90% of all executed choice and read-only connector checks to pass. The separate 20-prompt dashboard pass checks the rendered widget in claude.ai, Claude Desktop and ChatGPT; the API connector cannot verify rendering. Keep these checks separate and do not treat an unrun manual pass as a pass."
+}

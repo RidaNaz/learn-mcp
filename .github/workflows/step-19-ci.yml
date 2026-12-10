@@ -1,0 +1,67 @@
+# Step 19 CI: run the code checks and database-backed suites against isolated
+# step-19-ci Neon branches. This workflow never deploys a Worker.
+#
+# Before enabling the database checks, create one step-19-ci branch in each
+# Neon project and set the repository secrets listed in TESTING.md. Do not
+# point these secrets at dev or production branches.
+name: step-19 CI
+
+on:
+  push:
+    paths:
+      - "step-19-generative-ui-dashboard/**"
+      - ".github/workflows/step-19-ci.yml"
+  pull_request:
+    paths:
+      - "step-19-generative-ui-dashboard/**"
+      - ".github/workflows/step-19-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: step-19-generative-ui-dashboard
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: step-19-ci-database
+      cancel-in-progress: false
+    env:
+      DATABASE_OWNER_URL: ${{ secrets.STEP19_CI_DATABASE_OWNER_URL }}
+      DATABASE_OWNER_URL_ENTERPRISE: ${{ secrets.STEP19_CI_DATABASE_OWNER_URL_ENTERPRISE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: Check architecture
+        run: bash scripts/check-architecture.sh
+      - name: Type-check server, scripts and widgets
+        run: npm run typecheck
+      - name: Connect only to the isolated CI databases
+        run: |
+          if [ -z "$DATABASE_OWNER_URL" ] || [ -z "$DATABASE_OWNER_URL_ENTERPRISE" ]; then
+            echo "::error::Set STEP19_CI_DATABASE_OWNER_URL and STEP19_CI_DATABASE_OWNER_URL_ENTERPRISE to the isolated step-19-ci branches in the two Neon projects."
+            exit 1
+          fi
+          printf 'DATABASE_OWNER_URL=%s\nDATABASE_OWNER_URL_ENTERPRISE=%s\n' "$DATABASE_OWNER_URL" "$DATABASE_OWNER_URL_ENTERPRISE" > .env
+          npm run db:migrate
+          npm run db:app-url
+          npm run db:app-url -- --database HYPERDRIVE_ENTERPRISE
+      - name: Test suite except cross-tenant tests
+        run: npx vitest run --exclude "test/tenancy/**"
+      - name: Cross-tenant isolation suite
+        run: npx vitest run test/tenancy
+      - name: Retrieval question set
+        run: npm run eval:retrieval -- --test --check
+      - name: Remove temporary CI database credentials
+        if: always()
+        run: rm -f .env
