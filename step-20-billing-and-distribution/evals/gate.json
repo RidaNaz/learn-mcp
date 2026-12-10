@@ -1,0 +1,4 @@
+{
+  "min_pass_rate": 0.9,
+  "why": "Automated model-selection gate for npm run evals -- --gate. It requires at least 90% of all executed choice and read-only connector checks to pass. It does not verify rendered widgets or the test-mode billing flows; check those manually in claude.ai and ChatGPT."
+}
