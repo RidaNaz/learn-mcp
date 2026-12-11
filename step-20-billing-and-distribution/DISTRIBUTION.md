@@ -6,7 +6,7 @@ This is an internal working checklist, not a public listing or a legal policy. T
 
 | Requirement | Status |
 | --- | --- |
-| Stable public HTTPS MCP endpoint | Not ready: production deployment and endpoint checks are still required |
+| Stable public HTTPS MCP endpoint | Deployed at `https://learn-mcp-step-20.ridanaaz.workers.dev`; the root returns HTTP 200. Not ready for clients until auth secrets are set and `/mcp` is tested |
 | OAuth sign-in and tenant selection | Implemented locally; test the complete sign-in and consent flow in each host |
 | Tool names, descriptions, schemas and annotations | Implemented; run the full suite and inspect the live tool scan |
 | ChatGPT directory-safe billing mode | Implemented as `CHATGPT_DIRECTORY_MODE`; test the deployed tool list and every quota response with the setting enabled |
