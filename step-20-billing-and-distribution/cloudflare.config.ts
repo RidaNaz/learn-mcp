@@ -1,21 +1,7 @@
 import { bindings, defineConfig, defineWorker, exports, triggers } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export const WORKER_NAME = "learn-mcp-step-20";
-export const AUTH_DATABASE = {
-	name: "learn-mcp-step-20-auth",
-	id: "REPLACE_WITH_STEP_20_AUTH_D1_ID",
-} as const;
-export const HYPERDRIVE_CONFIGS = {
-	HYPERDRIVE: {
-		name: WORKER_NAME,
-		id: "REPLACE_WITH_STEP_20_SHARED_HYPERDRIVE_ID",
-	},
-	HYPERDRIVE_ENTERPRISE: {
-		name: `${WORKER_NAME}-enterprise`,
-		id: "REPLACE_WITH_STEP_20_ENTERPRISE_HYPERDRIVE_ID",
-	},
-} as const;
+import { AUTH_DATABASE, HYPERDRIVE_CONFIGS, WORKER_NAME } from "./scripts/resource-config.ts";
+export { AUTH_DATABASE, HYPERDRIVE_CONFIGS, WORKER_NAME };
 
 const WORKER_EXPORTS = {
 	UserState: exports.durableObject({ storage: "sqlite" }),

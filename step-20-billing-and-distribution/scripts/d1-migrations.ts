@@ -1,4 +1,4 @@
-import { AUTH_DATABASE } from "../cloudflare.config.ts";
+import { AUTH_DATABASE } from "./resource-config.ts";
 import { runCf } from "./cf-cli.ts";
 
 if (AUTH_DATABASE.id.startsWith("REPLACE_WITH_")) {

@@ -16,7 +16,7 @@
  * .env.production (live branches). The scripts connect as the Neon OWNER role.
  */
 import { Pool } from "@neondatabase/serverless";
-import { HYPERDRIVE_CONFIGS } from "../cloudflare.config.ts";
+import { HYPERDRIVE_CONFIGS } from "./resource-config.ts";
 
 export interface Target {
   binding: string;

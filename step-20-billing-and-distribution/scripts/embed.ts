@@ -27,7 +27,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { AUTH_DATABASE } from "../cloudflare.config.ts";
+import { AUTH_DATABASE } from "./resource-config.ts";
 import { runCf } from "./cf-cli.ts";
 import { type Embedder, testEmbedder, toPgVector } from "../src/embed.ts";
 import { restEmbedder } from "./workers-ai.ts";

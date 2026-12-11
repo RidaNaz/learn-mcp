@@ -13,7 +13,7 @@
  * that database (npm run db:migrate) and load the company's rows into it; the
  * router starts sending its queries there the moment this row changes.
  */
-import { AUTH_DATABASE } from "../cloudflare.config.ts";
+import { AUTH_DATABASE } from "./resource-config.ts";
 import { runCf } from "./cf-cli.ts";
 import { targetFor, tenantTargets } from "./db.ts";
 
