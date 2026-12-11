@@ -16,6 +16,6 @@ const env = {
   BETTER_AUTH_SECRET: "schema-generation-only-not-a-real-secret-0000",
   // Not a D1Database, but Better Auth accepts a node:sqlite database too.
   DB: new DatabaseSync(":memory:") as unknown as D1Database,
-} as Env;
+} as unknown as Env;
 
 export const auth = createAuth(env);

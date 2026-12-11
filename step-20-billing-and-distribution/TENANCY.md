@@ -31,7 +31,7 @@ Sources: the [Neon multitenancy guide](https://neon.com/docs/guides/multitenancy
 
 A `tenant` table in the **D1 sign-in database**, beside Better Auth's `organization` table: `org_id`, `tier` (`shared` or `dedicated`), `database_binding` (the Hyperdrive binding to use) and `status` (`active` or `closed`). Neon's guide calls this the catalog or control plane: it has to be read *before* the router knows which business database to open, so it can't live in one of them. It's account data about the company, not business data, so it fits D1's "auth only" rule. The membership check that already runs on every request becomes one query that also reads this row.
 
-- `database_binding` is only ever compared against the bindings declared in `wrangler.jsonc`. It never comes from a request.
+- `database_binding` is only ever compared against the bindings declared in `cloudflare.config.ts`. It never comes from a request.
 - A company with no `tenant` row, or one that is `closed`, is refused with a clear message, never sent to a default database.
 - A new sign-up's personal company gets a `shared` row when Better Auth creates it, and the three existing companies get theirs in a D1 migration.
 

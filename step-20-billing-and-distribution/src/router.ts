@@ -14,7 +14,7 @@
  *
  * The binding name comes from the company's row in the D1 `tenant` table,
  * never from a request, and must be a Hyperdrive binding this Worker really
- * has. Adding a dedicated company is configuration (a wrangler.jsonc binding
+ * has. Adding a dedicated company is configuration (a cloudflare.config.ts binding
  * and its D1 row), not a code change here.
  */
 import { salesDb, type SalesDb } from "./db";

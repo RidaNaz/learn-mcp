@@ -8,7 +8,7 @@
  *
  * The organization ID is the company's ID in the auth database (D1), shown on
  * the /company page or with:
- *   npx wrangler d1 execute learn-mcp-step-20-auth --remote --command "SELECT id, name FROM organization"
+ *   npx cf d1 query <AUTH_DATABASE_ID> --sql "SELECT id, name FROM organization"
  */
 import { describeTarget, ownerPool, ownerUrl, targetFromArgs } from "./db.ts";
 

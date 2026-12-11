@@ -186,7 +186,7 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 export function embedderFor(env: { EMBEDDINGS?: string; AI?: { run: unknown } }): Embedder {
   if (env.EMBEDDINGS === "test") return testEmbedder;
   if (env.EMBEDDINGS !== "workers-ai") throw new Error(`Unknown EMBEDDINGS setting "${env.EMBEDDINGS}": use "workers-ai" or "test".`);
-  if (!env.AI) throw new Error("The Worker has no AI binding: add `\"ai\": { \"binding\": \"AI\" }` to wrangler.jsonc.");
+  if (!env.AI) throw new Error("The Worker has no AI binding: add `AI: bindings.ai({})` to cloudflare.config.ts.");
   const ai = env.AI as { run: RunModel };
   return workersAiEmbedder((model, input) => ai.run(model, input));
 }

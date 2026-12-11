@@ -1,4 +1,5 @@
-import { bindings, defineConfig, exports, triggers } from "cf/config";
+import { bindings, defineConfig, defineWorker, exports, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export const WORKER_NAME = "learn-mcp-step-20";
 export const AUTH_DATABASE = {
@@ -16,12 +17,28 @@ export const HYPERDRIVE_CONFIGS = {
 	},
 } as const;
 
+const WORKER_EXPORTS = {
+	UserState: exports.durableObject({ storage: "sqlite" }),
+	EventHub: exports.durableObject({ storage: "sqlite" }),
+	BillingUsage: exports.durableObject({ storage: "sqlite" }),
+	SalesReportWorkflow: exports.workflow({ name: "learn-mcp-step-20-sales-report" }),
+};
+
+const WORKER_REFERENCE = defineWorker({
+	name: WORKER_NAME,
+	compatibilityDate: "2026-12-10",
+	entrypoint,
+	exports: WORKER_EXPORTS,
+});
+const USER_STATE_WORKER = defineWorker({ name: WORKER_NAME, compatibilityDate: "2026-12-10", entrypoint, exports: { UserState: WORKER_EXPORTS.UserState } });
+const EVENT_HUB_WORKER = defineWorker({ name: WORKER_NAME, compatibilityDate: "2026-12-10", entrypoint, exports: { EventHub: WORKER_EXPORTS.EventHub } });
+const BILLING_USAGE_WORKER = defineWorker({ name: WORKER_NAME, compatibilityDate: "2026-12-10", entrypoint, exports: { BillingUsage: WORKER_EXPORTS.BillingUsage } });
+const SALES_REPORT_WORKER = defineWorker({ name: WORKER_NAME, compatibilityDate: "2026-12-10", entrypoint, exports: { SalesReportWorkflow: WORKER_EXPORTS.SalesReportWorkflow } });
+
 export default defineConfig({
 	accountId: "67f7abb4a223bca8e762421397d5b901",
 	worker: {
-		name: WORKER_NAME,
-		compatibilityDate: "2026-12-10",
-		entrypoint: "src/index.ts",
+		...WORKER_REFERENCE,
 		observability: {
 			enabled: true,
 			logs: {
@@ -95,36 +112,28 @@ export default defineConfig({
 				name: "learn-mcp-step-20-events",
 			}),
 			USER_STATE: bindings.durableObject({
-				/**
-				 * cf migrate: `USER_STATE` binds to `UserState`, which this Worker exports. Use `exports.UserState` from `cloudflare:workers` (or `ctx.exports.UserState`) instead: it's typed, and in a Preview it stays inside the Preview. Then remove `USER_STATE` from `worker.env`.
-				 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-				 */
-				worker: "learn-mcp-step-20",
+				// Keep this binding: the server uses env.USER_STATE in the existing
+				// request path. The export also declares the class lifecycle.
+				worker: USER_STATE_WORKER,
 				exportName: "UserState",
 			}),
 			EVENT_HUB: bindings.durableObject({
-				/**
-				 * cf migrate: `EVENT_HUB` binds to `EventHub`, which this Worker exports. Use `exports.EventHub` from `cloudflare:workers` (or `ctx.exports.EventHub`) instead: it's typed, and in a Preview it stays inside the Preview. Then remove `EVENT_HUB` from `worker.env`.
-				 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-				 */
-				worker: "learn-mcp-step-20",
+				// Keep this binding: the server uses env.EVENT_HUB; the export
+				// declares this Worker's SQLite-backed class lifecycle.
+				worker: EVENT_HUB_WORKER,
 				exportName: "EventHub",
 			}),
 			BILLING_USAGE: bindings.durableObject({
-				/**
-				 * cf migrate: `BILLING_USAGE` binds to `BillingUsage`, which this Worker exports. Use `exports.BillingUsage` from `cloudflare:workers` (or `ctx.exports.BillingUsage`) instead: it's typed, and in a Preview it stays inside the Preview. Then remove `BILLING_USAGE` from `worker.env`.
-				 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-				 */
-				worker: "learn-mcp-step-20",
+				// Keep this binding: the server uses env.BILLING_USAGE; the export
+				// declares this Worker's SQLite-backed class lifecycle.
+				worker: BILLING_USAGE_WORKER,
 				exportName: "BillingUsage",
 			}),
 			SALES_REPORT: bindings.workflow({
 				name: "learn-mcp-step-20-sales-report",
-				/**
-				 * cf migrate: `SALES_REPORT` binds to `SalesReportWorkflow`, which this Worker exports. Use `exports.SalesReportWorkflow` from `cloudflare:workers` (or `ctx.exports.SalesReportWorkflow`) instead: it's typed. Then remove `SALES_REPORT` from `worker.env`.
-				 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-				 */
-				worker: "learn-mcp-step-20",
+				// This Worker uses env.SALES_REPORT, so retain the binding alongside
+				// the export that defines the Workflow.
+				worker: SALES_REPORT_WORKER,
 				exportName: "SalesReportWorkflow",
 			}),
 			AI: bindings.ai({}),
@@ -136,19 +145,6 @@ export default defineConfig({
 				},
 			}),
 		},
-		exports: {
-			UserState: exports.durableObject({
-				storage: "sqlite",
-			}),
-			EventHub: exports.durableObject({
-				storage: "sqlite",
-			}),
-			BillingUsage: exports.durableObject({
-				storage: "sqlite",
-			}),
-			SalesReportWorkflow: exports.workflow({
-				name: "learn-mcp-step-20-sales-report",
-			}),
-		},
+		exports: WORKER_EXPORTS,
 	},
 });

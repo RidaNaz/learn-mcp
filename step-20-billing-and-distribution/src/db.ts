@@ -3,7 +3,7 @@
  *
  *  - The Worker reaches Neon through Cloudflare Hyperdrive, which keeps a pool
  *    of warm connections next to the database, with the standard `pg` driver.
- *    Locally (`wrangler dev`, tests) the same binding connects straight to the
+ *    Locally (`cf dev`, tests) the same binding connects straight to the
  *    dev branch.
  *  - It connects as app_rw (migration 0008): no BYPASSRLS, can't change the
  *    schema, can only insert orders.

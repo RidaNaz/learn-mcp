@@ -7,7 +7,7 @@
  *   npm run tenant:set -- <orgId> dedicated HYPERDRIVE_ENTERPRISE "reason"
  *   npm run tenant:set -- <orgId> shared HYPERDRIVE "reason"
  *   npm run tenant:set -- <orgId> closed "reason"
- *   add --local to change the local `wrangler dev` database instead of the live one
+ *   add --local to change the local `cf dev` database instead of the live one
  *
  * It does NOT move data. Before moving a company to its own database, migrate
  * that database (npm run db:migrate) and load the company's rows into it; the
@@ -24,7 +24,7 @@ if (AUTH_DATABASE.id.startsWith("REPLACE_WITH_")) {
 }
 
 const d1 = (sql: string) =>
-  runCf(["d1", "query", AUTH_DATABASE.id, ...(local ? ["--local"] : []), "--sql", sql]);
+  runCf(["d1", local ? "raw" : "query", AUTH_DATABASE.id, ...(local ? ["--local"] : []), "--sql", sql]);
 // Values are checked against tight patterns below; quotes in the reason are doubled.
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 

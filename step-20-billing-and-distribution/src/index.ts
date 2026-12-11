@@ -32,7 +32,7 @@ export { BillingUsage } from "./billing-usage";
 
 /**
  * Step 13: the generate_sales_report Workflow, bound as SALES_REPORT in
- * wrangler.jsonc. Its steps are in report-workflow.ts; the class lives here
+ * cloudflare.config.ts. Its steps are in report-workflow.ts; the class lives here
  * because this is the one file that turns a company into a database (the
  * tenant router), for the Workflow as for /mcp and the queue consumers.
  */
@@ -205,7 +205,7 @@ export default {
   },
 
   /**
-   * Step 12: the queue consumers. wrangler.jsonc makes this Worker the consumer
+   * Step 12: the queue consumers. cloudflare.config.ts makes this Worker the consumer
    * of the order-imports queue and of its dead-letter queue; the batch says
    * which one it came from.
    */
@@ -222,7 +222,7 @@ export default {
   },
 
   /**
-   * Step 15: the cron relay (every minute, wrangler.jsonc "triggers"). Re-sends
+   * Step 15: the cron relay (every minute, cloudflare.config.ts triggers). Re-sends
    * any event that committed with its order but never reached the queue. It
    * runs with no person behind it, as the service identity in event-queue.ts.
    */

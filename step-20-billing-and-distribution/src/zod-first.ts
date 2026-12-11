@@ -2,7 +2,7 @@
  * Bundling workaround, imported FIRST in index.ts.
  *
  * Better Auth's OAuth provider loads one of its chunks with a dynamic
- * `import()`. That makes esbuild (which Wrangler uses) wrap Zod in a lazy
+ * `import()`. That makes esbuild (which the Cloudflare Vite plugin uses) wrap Zod in a lazy
  * initialiser, while the MCP SDK's schema module still uses Zod at load
  * time, before anything has called that initialiser. The Worker then fails
  * to start with "ZodLazy is not a constructor".

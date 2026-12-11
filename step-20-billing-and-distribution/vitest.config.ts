@@ -17,9 +17,9 @@ function envFile(path: string): Record<string, string> {
   }
 }
 
-// The tests use a REAL Neon database: the step-20-dev branch, never the live
-// step-20 one (in your own Neon project). The Worker's HYPERDRIVE binding connects as app_rw, exactly as
-// in `wrangler dev`; the tests seed and clean up their own companies, and read
+// The tests use a REAL Neon database: the step-20 branch configured in .env.
+// Keep it on this step's isolated database and never point it at customer data.
+// The Worker's HYPERDRIVE binding connects as app_rw, exactly as in `cf dev`; the tests seed and clean up their own companies, and read
 // the catalog, with the owner role. Both come from .env. See NOTES.md.
 // The dedicated (enterprise) tier has its own dev branch, in its own Neon
 // project, with its own owner URL and local Hyperdrive string.
@@ -36,7 +36,7 @@ if (!APP_URL || !DATABASE_OWNER_URL || !APP_URL_ENTERPRISE || !DATABASE_OWNER_UR
   );
 }
 
-// Wrangler's local Hyperdrive reads these variables, as `wrangler dev` does.
+// cf's local Hyperdrive reads these variables, as `cf dev` does.
 process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = APP_URL;
 process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE = APP_URL_ENTERPRISE;
 
@@ -58,7 +58,7 @@ export default defineConfig(async () => {
             // Tests call the Worker as http://localhost.
             BETTER_AUTH_URL: "http://localhost",
             BETTER_AUTH_SECRET: "test-only-secret-0123456789abcdef0123456789",
-            // Step 16: a test-only confirmation key (the real one is a Wrangler secret).
+            // Step 16: a test-only confirmation key (the real one is a Worker secret).
             CONFIRM_STATE_KEY: "test-only-confirm-key-0123456789abcdef0123456789",
             TEST_MIGRATIONS: migrations,
             TEST_DATABASE_OWNER_URL: DATABASE_OWNER_URL,
@@ -68,7 +68,7 @@ export default defineConfig(async () => {
       }),
     ],
     // pg is CommonJS with relative require()s; bundle it for the Workers runtime
-    // (Cloudflare known issue "module resolution"). Wrangler does this on deploy.
+    // (Cloudflare known issue "module resolution"). The Cloudflare Vite plugin bundles this for deploy.
     test: { deps: { optimizer: { ssr: { enabled: true, include: ["pg"], rolldownOptions: { external: [...builtinModules, /^node:/, "pg-native"] } } } }, setupFiles: ["./test/apply-migrations.ts"], testTimeout: 30_000, hookTimeout: 60_000 },
   };
 });

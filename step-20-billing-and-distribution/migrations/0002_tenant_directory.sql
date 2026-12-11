@@ -8,7 +8,7 @@
 --  - tier: 'shared' (shared Neon tables with row-level security) or
 --    'dedicated' (its own Neon project, behind its own Hyperdrive config).
 --  - database_binding: the name of a Hyperdrive binding declared in
---    wrangler.jsonc. The router only accepts names it knows; this value never
+--    cloudflare.config.ts. The router only accepts names it knows; this value never
 --    comes from a request.
 --  - status: 'closed' refuses every call and every new or refreshed token.
 --  - reason: why a company was moved to 'dedicated' or closed (lesson 19.7:

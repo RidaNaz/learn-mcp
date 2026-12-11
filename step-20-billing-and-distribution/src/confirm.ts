@@ -23,7 +23,7 @@
  *        can't skip the first call.
  *
  * The seal is MCP SDK v2's createRequestStateCodec: HMAC-SHA256 with a key
- * from the Wrangler secret CONFIRM_STATE_KEY, an expiry, and a constant-time
+ * from the Worker secret CONFIRM_STATE_KEY, an expiry, and a constant-time
  * check. The codec binds only what our `bind` function gives it, so `bindValue`
  * below is the whole security argument.
  *

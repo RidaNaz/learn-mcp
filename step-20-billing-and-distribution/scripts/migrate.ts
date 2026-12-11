@@ -10,7 +10,7 @@
  *   add -- --database <binding> only that database (e.g. HYPERDRIVE_ENTERPRISE)
  *
  * Rules it enforces:
- *  - the list of databases is every Hyperdrive binding in wrangler.jsonc, and
+ *  - the list of databases is every Hyperdrive binding in cloudflare.config.ts, and
  *    a missing owner URL for any of them stops the run BEFORE anything runs,
  *    so no tenant database is skipped by accident;
  *  - databases are migrated one after another, and the first failure stops

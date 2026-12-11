@@ -1,7 +1,7 @@
 # Copy to .dev.vars for local development (never commit .dev.vars).
 # Generate a secret with: npx auth secret   (or any 32+ random bytes)
 BETTER_AUTH_SECRET=replace-with-a-long-random-secret
-# Local dev URL; production uses the value in wrangler.jsonc vars.
+# Local dev URL; production uses the value in cloudflare.config.ts.
 BETTER_AUTH_URL=http://localhost:8787
 # No database secret here: the Worker reaches Neon through the HYPERDRIVE
 # binding. Locally that binding reads its connection string from .env.
@@ -9,7 +9,7 @@ BETTER_AUTH_URL=http://localhost:8787
 # node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))"
 CONFIRM_STATE_KEY=replace-with-32-or-more-random-bytes
 # Step 20 only: use Stripe test-mode values locally; production values belong
-# in Wrangler secrets, never in wrangler.jsonc or a committed file.
+# in Worker secrets, never in cloudflare.config.ts or a committed file.
 STRIPE_SECRET_KEY=sk_test_replace-me
 STRIPE_WEBHOOK_SECRET=whsec_replace-me
 # These Stripe test-mode price IDs are public identifiers, not secrets.

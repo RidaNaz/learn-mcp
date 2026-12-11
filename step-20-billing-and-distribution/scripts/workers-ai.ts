@@ -5,7 +5,7 @@
  * WORKERS_AI_ACCOUNT_ID and WORKERS_AI_API_TOKEN come from the git-ignored
  * .env, read here directly, so a run against the live databases (which loads
  * .env.production) still finds them. The token is deliberately NOT named
- * CLOUDFLARE_API_TOKEN: Wrangler would pick that name up for deploys too.
+ * CLOUDFLARE_API_TOKEN: cf would pick that name up for deploys too.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

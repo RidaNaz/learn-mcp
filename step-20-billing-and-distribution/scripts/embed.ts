@@ -5,7 +5,6 @@
  *   npm run embed -- --org <orgId> --policies company-a      dev branches (.env)
  *   npm run embed -- --demo                                  the demo company's products, every dev database
  *   npm run embed:prod -- --org <orgId> --policies company-b live branches (.env.production)
- *   npm run embed:staging -- --org <orgId> --policies company-b  staging (.env.staging)
  *   npm run embed:prod -- --demo
  *   add --test to use the deterministic test embedder instead of bge-m3 (no token needed)
  *
@@ -23,16 +22,17 @@
  *
  * bge-m3 is called through the Workers AI REST API with WORKERS_AI_ACCOUNT_ID
  * and WORKERS_AI_API_TOKEN from the git-ignored .env. The token is deliberately
- * NOT named CLOUDFLARE_API_TOKEN: Wrangler would pick that name up and use it
+ * NOT named CLOUDFLARE_API_TOKEN: cf would pick that name up and use it
  * for deploys too.
  */
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { AUTH_DATABASE } from "../cloudflare.config.ts";
+import { runCf } from "./cf-cli.ts";
 import { type Embedder, testEmbedder, toPgVector } from "../src/embed.ts";
 import { restEmbedder } from "./workers-ai.ts";
 import { type PolicyDocument, splitPolicy } from "../src/policy.ts";
-import { describeTarget, envFromArgs, ownerPool, ownerUrl, targetFor, tenantTargets, type Target } from "./db.ts";
+import { describeTarget, ownerPool, ownerUrl, targetFor, tenantTargets, type Target } from "./db.ts";
 
 const root = join(import.meta.dirname, "..");
 const argv = process.argv.slice(2);
@@ -65,25 +65,23 @@ const ORG_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** The company's binding from the D1 tenant directory, or null if it isn't there. */
 function bindingFromDirectory(orgId: string): string | null {
-  // Step 18: with --env staging, the staging auth database (the one inside
-  // env.staging in wrangler.jsonc) and Wrangler's --env staging.
-  const staging = envFromArgs() === "staging";
-  const names = [...readFileSync(join(root, "wrangler.jsonc"), "utf8").matchAll(/"database_name"\s*:\s*"([^"]+)"/g)].map((m) => m[1]!);
-  const database = names.find((n) => n.includes("-staging-") === staging);
-  if (!database) fail("Couldn't read the D1 database name from wrangler.jsonc.");
-  // Wrangler with Node directly, no shell (a shell would split the SQL into words).
-  const wrangler = join(root, "node_modules", "wrangler", "bin", "wrangler.js");
-  const out = execFileSync(
-    process.execPath,
-    [wrangler, "d1", "execute", database, live ? "--remote" : "--local", ...(staging ? ["--env", "staging"] : []), "--json", "--command",
-      `SELECT "tier", "databaseBinding", "status" FROM "tenant" WHERE "orgId" = '${orgId}'`],
-    { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" },
+  if (AUTH_DATABASE.id.startsWith("REPLACE_WITH_")) fail("Set the D1 database ID in cloudflare.config.ts before using the tenant directory.");
+  const sql = `SELECT "tier", "databaseBinding", "status" FROM "tenant" WHERE "orgId" = '${orgId}'`;
+  const parsed: unknown = JSON.parse(runCf(["d1", "raw", AUTH_DATABASE.id, "--sql", sql, ...(live ? [] : ["--local"])]));
+  const rootResult = typeof parsed === "object" && parsed !== null && "results" in parsed ? parsed.results : parsed;
+  const groups = Array.isArray(rootResult) ? rootResult : [];
+  const rows = groups.flatMap((group) =>
+    typeof group === "object" && group !== null && "results" in group && Array.isArray(group.results)
+      ? group.results
+      : [group],
   );
-  const rows = (JSON.parse(out) as Array<{ results: Array<{ tier: string; databaseBinding: string; status: string }> }>)[0]?.results ?? [];
-  const row = rows[0];
-  if (!row) return null;
-  if (row.status !== "active") fail(`Company ${orgId} is ${row.status} in the tenant directory: nothing loaded.`);
-  return row.databaseBinding;
+  const first = rows[0];
+  const row = Array.isArray(first)
+    ? { tier: first[0], databaseBinding: first[1], status: first[2] }
+    : first;
+  if (typeof row !== "object" || row === null || !("tier" in row) || !("databaseBinding" in row) || !("status" in row)) return null;
+  if (row.status !== "active") fail(`Company ${orgId} is ${String(row.status)} in the tenant directory: nothing loaded.`);
+  return String(row.databaseBinding);
 }
 
 function targetForCompany(orgId: string): Target {
@@ -98,7 +96,7 @@ function targetForCompany(orgId: string): Target {
       ? `Company ${orgId} isn't in the live tenant directory.`
       : `Company ${orgId} isn't in the local tenant directory: pass --database HYPERDRIVE (shared) or --database HYPERDRIVE_ENTERPRISE.`);
   }
-  if (!tenantTargets().some((t) => t.binding === binding)) fail(`wrangler.jsonc has no Hyperdrive binding ${binding}.`);
+  if (!tenantTargets().some((t) => t.binding === binding)) fail(`cloudflare.config.ts has no Hyperdrive binding ${binding}.`);
   return targetFor(binding);
 }
 

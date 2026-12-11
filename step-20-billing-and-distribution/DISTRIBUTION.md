@@ -33,7 +33,7 @@ For a public ChatGPT directory deployment, set `CHATGPT_DIRECTORY_MODE` to `"tru
 
 This is a deployment-wide setting, not a client-detection mechanism. It applies to every host using that Worker, including Claude. Keep it enabled on the public ChatGPT listing endpoint; don't use client-reported identity or request headers to selectively re-enable checkout. If upgrades are needed elsewhere, provide that experience outside the ChatGPT plugin and don't link to a transactional page from the plugin.
 
-The default in `wrangler.jsonc` is `"false"` for private development and manual billing tests. That default is not suitable for a public ChatGPT directory submission. Verify the deployed value, `tools/list`, the usage widget, and the at-limit response before submission.
+The default in `cloudflare.config.ts` is `"false"` for private development and manual billing tests. That default is not suitable for a public ChatGPT directory submission. Verify the deployed value, `tools/list`, the usage widget, and the at-limit response before submission.
 
 The quota unit remains one MCP tool invocation, not one unit per report month. A report that asks for confirmation consumes one unit for the initial request and, if accepted, one more for the confirmation retry; its confirmation text states both units and their share of the monthly allowance.
 

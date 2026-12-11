@@ -3,7 +3,7 @@
  * a page"). Not part of the server, never deployed.
  *
  *   npm run build:widgets, then open dist/widgets/test-host.html
- *   (served over http, e.g. `npx wrangler dev`-free: `python -m http.server -d dist/widgets`)
+ *   (served over http, e.g. without `cf dev`: `python -m http.server -d dist/widgets`)
  *
  * It does what Claude or ChatGPT does, with the standard AppBridge from
  * @modelcontextprotocol/ext-apps: loads each ui:// page into a sandboxed

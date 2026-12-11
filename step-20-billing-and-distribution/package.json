@@ -62,7 +62,6 @@
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vite": "8.4.0",
-    "vitest": "5.1.2",
-    "wrangler": "4.172.1"
+    "vitest": "5.1.2"
   }
 }

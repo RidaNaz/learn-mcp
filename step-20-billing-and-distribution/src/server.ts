@@ -174,13 +174,13 @@ export interface ServerDeps {
   events: Queue<EventMessage>;
   /** Step 15: this company's EventHub Durable Object (webhook subscriptions), named org:<orgId> from the token. */
   eventHub: DurableObjectStub<EventHub>;
-  /** Step 16: the HMAC key that seals confirmations (the CONFIRM_STATE_KEY Wrangler secret). */
+  /** Step 16: the HMAC key that seals confirmations (the CONFIRM_STATE_KEY Worker secret). */
   confirmKey: string;
   /** Step 16: Cloudflare's rate-limiting binding for read tools, keyed per company and user. */
   readLimit: RateLimit;
 }
 
-/** Must match READ_LIMIT in wrangler.jsonc ("simple": limit and period). */
+/** Must match READ_LIMIT in cloudflare.config.ts (limit and period). */
 export const READ_RATE_LIMIT = { calls: 120, periodSeconds: 60 } as const;
 
 /**

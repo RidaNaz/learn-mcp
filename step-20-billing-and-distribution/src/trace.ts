@@ -1,7 +1,7 @@
 /**
  * Step 17: custom spans for Workers traces (OBSERVABILITY.md).
  *
- * With `observability.traces` on in wrangler.jsonc, Cloudflare traces every
+ * With `observability.traces` on in cloudflare.config.ts, Cloudflare traces every
  * request on its own: the fetch, queue and scheduled handlers, Durable Object
  * calls and KV. It cannot see inside our code, so these spans mark the slow
  * or risky parts by name: each tool call, each database transaction, each
@@ -28,7 +28,7 @@ export function errorType(error: unknown): string {
  * Runs `work` inside a span called `name`. The span ends when `work` settles,
  * with `outcome` ok or error (and `error.type`).
  *
- * Only a TRACED request gets spans. Locally (wrangler dev, Vitest) nothing is
+ * Only a TRACED request gets spans. Locally (cf dev, Vitest) nothing is
  * traced (`isTraced` is false, the ids are all zeros), and calling enterSpan
  * there anyway made the step 15 event tests fail about one run in three
  * (7 Dec: 4/4 passes with spans off, 1 failure in 2 to 3 runs with them on),

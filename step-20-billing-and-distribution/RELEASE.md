@@ -7,8 +7,8 @@ deployment.
 
 | Environment | Worker | Business data | Auth data |
 | --- | --- | --- | --- |
-| dev | `wrangler dev` | Neon `step-20-dev` branches | local D1 |
-| production | `learn-mcp-step-20` | Neon `step-20` branches | D1 `learn-mcp-step-20-auth` |
+| dev | `cf dev` | Neon `step-20` branch | local D1 |
+| production | `learn-mcp-step-20` | Neon `step-20` branch | D1 `learn-mcp-step-20-auth` |
 
 The shared and dedicated Neon projects, KV, queues, Durable Objects, Workflow,
 rate-limit namespace and Hyperdrive configs are step 20's own. Do not point
@@ -36,7 +36,7 @@ There is no staging environment. A production deploy is a public release, not
 a dry run. After explicit maintainer approval, apply any reviewed D1 and Neon
 migrations, confirm `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set as
 Worker secrets, then run `npm run deploy`. Never put secret values in
-`wrangler.jsonc`, a command argument, or a committed file.
+`cloudflare.config.ts`, a command argument, or a committed file.
 
 After deployment, run `bash scripts/live-check.sh <production-worker-url>`
 against the production Worker and repeat the manual client checks that cover
@@ -48,12 +48,9 @@ or UI resources.
 ## Roll back
 
 If the live check or a client smoke test fails, stop further rollout. Inspect
-`npx wrangler deployments list` and, with maintainer approval, roll back to the
-last known-good Worker version:
-
-```powershell
-npx wrangler rollback <previous-version-id> --message "rollback: <reason>"
-```
+`npx cf workers deployments list --worker learn-mcp-step-20` and, with
+maintainer approval, roll back to the last known-good Worker version in the
+Cloudflare dashboard.
 
 Rollback changes code and bindings, not database migrations, queued messages
 or data already written. Keep schema changes backward-compatible with the
