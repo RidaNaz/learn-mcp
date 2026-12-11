@@ -75,8 +75,8 @@ export default defineConfig({
 		env: {
 			BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-20.ridanaaz.workers.dev"),
 			CHATGPT_DIRECTORY_MODE: bindings.text("false"),
-			STRIPE_PRICE_PRO: bindings.text("price_REPLACE_WITH_TEST_PRO_PRICE"),
-			STRIPE_PRICE_TEAM: bindings.text("price_REPLACE_WITH_TEST_TEAM_PRICE"),
+			STRIPE_PRICE_PRO: bindings.text("price_1UlRBoFymqAEIFqZyjbxm1BW"),
+			STRIPE_PRICE_TEAM: bindings.text("price_1UlRD7FymqAEIFqZIE7nd9L9"),
 			EMBEDDINGS: bindings.text("workers-ai"),
 			DB: bindings.d1({
 				name: AUTH_DATABASE.name,
