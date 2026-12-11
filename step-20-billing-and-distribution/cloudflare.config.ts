@@ -89,7 +89,7 @@ export default defineConfig({
 				id: HYPERDRIVE_CONFIGS.HYPERDRIVE_ENTERPRISE.id,
 			}),
 			SETTINGS_CACHE: bindings.kv({
-				id: "REPLACE_WITH_STEP_20_SETTINGS_KV_ID",
+				id: "81867e940ee04673bebbf56faa4dbba5",
 			}),
 			ORDER_IMPORTS: bindings.queue({
 				name: "learn-mcp-step-20-order-imports",
