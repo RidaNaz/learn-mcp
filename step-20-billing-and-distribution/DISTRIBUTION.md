@@ -1,13 +1,13 @@
 # Step 20 distribution preparation
 
-This is an internal working checklist, not a public listing or a legal policy. The Worker has not been deployed, and neither directory submission is ready. Recheck each live requirement before submitting.
+This is an internal working checklist, not a public listing or a legal policy. The Worker is deployed, but neither directory submission is ready. Recheck each live requirement before submitting.
 
 ## Status
 
 | Requirement | Status |
 | --- | --- |
-| Stable public HTTPS MCP endpoint | Deployed at `https://learn-mcp-step-20.ridanaaz.workers.dev`; the root returns HTTP 200. Not ready for clients until auth secrets are set and `/mcp` is tested |
-| OAuth sign-in and tenant selection | Implemented locally; test the complete sign-in and consent flow in each host |
+| Stable public HTTPS MCP endpoint | Deployed at `https://learn-mcp-step-20.ridanaaz.workers.dev`; root and OAuth metadata return HTTP 200. End-to-end `/mcp` client test remains |
+| OAuth sign-in and tenant selection | Auth secrets are set; complete the sign-in and consent flow in Claude and ChatGPT |
 | Tool names, descriptions, schemas and annotations | Implemented; run the full suite and inspect the live tool scan |
 | ChatGPT directory-safe billing mode | Implemented as `CHATGPT_DIRECTORY_MODE`; test the deployed tool list and every quota response with the setting enabled |
 | Public help and setup documentation | Missing: publish a product-owned URL with accurate setup and usage instructions |
