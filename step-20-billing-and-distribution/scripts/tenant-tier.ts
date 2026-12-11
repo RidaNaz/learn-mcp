@@ -13,26 +13,18 @@
  * that database (npm run db:migrate) and load the company's rows into it; the
  * router starts sending its queries there the moment this row changes.
  */
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { AUTH_DATABASE } from "../cloudflare.config.ts";
+import { runCf } from "./cf-cli.ts";
 import { targetFor, tenantTargets } from "./db.ts";
 
 const args = process.argv.slice(2).filter((a) => a !== "--local");
-const where = process.argv.includes("--local") ? "--local" : "--remote";
-const database = /"database_name"\s*:\s*"([^"]+)"/.exec(
-  readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"),
-)?.[1];
-if (!database) throw new Error("Couldn't read the D1 database name from wrangler.jsonc.");
+const local = process.argv.includes("--local");
+if (AUTH_DATABASE.id.startsWith("REPLACE_WITH_")) {
+  throw new Error("Set the D1 database ID in cloudflare.config.ts before using the tenant directory.");
+}
 
-// Runs Wrangler with Node directly, with no shell in between: a shell (needed
-// for `npx` on Windows) would split the SQL into words.
-const wrangler = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
 const d1 = (sql: string) =>
-  execFileSync(process.execPath, [wrangler, "d1", "execute", database, where, "--command", sql], {
-    stdio: ["ignore", "pipe", "inherit"],
-    encoding: "utf8",
-  });
+  runCf(["d1", "query", AUTH_DATABASE.id, ...(local ? ["--local"] : []), "--sql", sql]);
 // Values are checked against tight patterns below; quotes in the reason are doubled.
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 
@@ -58,7 +50,7 @@ if (change === "closed") {
   const [binding, reason] = rest;
   if (!binding || !reason) fail(`Usage: npm run tenant:set -- <orgId> ${change} <binding> "reason"`);
   targetFor(binding); // a valid binding name
-  if (!tenantTargets().some((t) => t.binding === binding)) fail(`wrangler.jsonc has no Hyperdrive binding ${binding}. Add it (and deploy) first.`);
+  if (!tenantTargets().some((t) => t.binding === binding)) fail(`cloudflare.config.ts has no Hyperdrive binding ${binding}. Add it (and deploy) first.`);
   sql = `UPDATE "tenant" SET "tier" = ${quote(change)}, "databaseBinding" = ${quote(binding)}, "reason" = ${quote(reason)}, "updatedAt" = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE "orgId" = ${quote(orgId)}`;
 } else {
   fail("The change must be shared, dedicated or closed.");

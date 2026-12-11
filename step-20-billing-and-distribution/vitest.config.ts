@@ -40,14 +40,14 @@ if (!APP_URL || !DATABASE_OWNER_URL || !APP_URL_ENTERPRISE || !DATABASE_OWNER_UR
 process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = APP_URL;
 process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE = APP_URL_ENTERPRISE;
 
-// Runs the tests inside the real Workers runtime (workerd), using wrangler.jsonc,
+// Runs the tests inside the real Workers runtime (workerd), using cloudflare.config.ts,
 // with a real (local) D1 database that gets the same migrations as production.
 export default defineConfig(async () => {
   const migrations = await readD1Migrations("./migrations");
   return {
     plugins: [
       cloudflareTest({
-        wrangler: { configPath: "./wrangler.jsonc" },
+        config: true,
         // The AI binding is never called in tests; the deterministic embedder
         // below means tests don't need a remote Workers AI binding.
         remoteBindings: false,

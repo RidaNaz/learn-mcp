@@ -6,8 +6,7 @@
  * The CLI runs in Node, where there is no D1 binding, so this builds the
  * exact same Better Auth config as the Worker (createAuth) against an empty
  * in-memory SQLite database. D1 is SQLite, so the generated SQL fits it.
- * The output goes into migrations/ and is applied with
- * `wrangler d1 migrations apply`.
+ * The output goes into migrations/ and is applied with `cf d1 migrations apply`.
  */
 import { DatabaseSync } from "node:sqlite";
 import { createAuth } from "../src/auth";
