@@ -32,7 +32,7 @@ One idea sits under all five steps: **AI does most of the work, and a person dec
 | Step | What it means | Where you do it here |
 | --- | --- | --- |
 | **1. Understand and define the problem** | Decide what you want, why it matters and how you will know it is done. | Before you start a step, read Stockroom's ask, **What you will build** and the **Submission checklist**: they are the problem and the "done" test. In the step 21 capstone, you define the problem yourself. |
-| **2. Set up the environment** | A safe place for the work that keeps every version, with Claude given only the access it needs. | Once, in [Step 00](../step-00-readiness-check/README.md) and [How we work](../README.md#how-we-work-local-first-human-in-the-loop) items 1 to 6: your fork, your local clone, a Claude project with the folder and the fork, "never commit or push" in its instructions, least access, and bootcamp-only Cloudflare, Neon and Stripe accounts. Then a new thread for each step. |
+| **2. Set up the environment** | A safe place for the work that keeps every version, with Claude given only the access it needs. | Once, in [Step 00](../step-00-readiness-check/README.md) and [How we work](../README.md#how-we-work-local-first-human-in-the-loop) items 1 to 6: your fork, your local clone, a Claude project with the folder and the fork, "never commit or push" in its instructions, least access, and bootcamp-only Cloudflare, Neon and Stripe accounts. In redesigned Projects, brief the main-chat coordinator to start a focused thread for each step. If that coordinator has not reached your account, follow the Step 00 stand-in. |
 | **3. Write the four-part brief** | Outcome, context, format and constraints, with the checks the work must pass. | Each step's prompts under **Build it with Claude Code** are briefs written for you. Read each one before you paste it, so you know what "done" means. In the capstone, you write your own. |
 | **4. Improve the work with the Dr. Gilsdorf method** | Grade and improve the work in rounds toward 9.5 out of 10, run the checks, and get an independent review from a second AI. | Before you commit each step, use the [end-of-step prompt](#a-prompt-for-the-end-of-each-step). The step's tests and checklist are the pass-or-fail checks. For milestone steps (4, 8, 10, 15, 18 and 21), ask a second AI to review your code too. |
 | **5. Check and commit** | A person checks the final result, approves it and saves it as the official version. | Test the deployed server in Claude and ChatGPT, read the diff in GitHub Desktop, then commit, tag `step-NN-done` and push it yourself. Write what you learned in the step's `NOTES.md`, and submit as [SUBMITTING.md](../SUBMITTING.md) says. |
@@ -43,7 +43,7 @@ You don't need every part of the method on day one. In [Step 00](../step-00-read
 
 1. Read Stockroom's ask and write one "Done when" sentence for the step in `NOTES.md`.
 2. Fork and clone the repo, and add the folder and your fork to a Claude project that is told never to commit or push.
-3. In one thread, paste the step's prompts: they are your brief.
+3. Brief the project coordinator in the main chat to start a focused thread for the step, then paste the step's prompts into that thread: they are your brief. If the redesigned coordinator is not available, use the stand-in in Step 00.
 4. Ask Claude to run the step's tests, grade the work out of 10 and improve it twice.
 5. Read the diff in GitHub Desktop, then commit, tag and push it yourself.
 
@@ -107,14 +107,14 @@ You set it up once, in [Step 00](../step-00-readiness-check/README.md), followin
 2. **Clone your fork** to your computer with GitHub Desktop. This local folder is where the work happens.
 3. **Create a Claude project** and add both the local folder and your GitHub fork to it. The fork lets a cloud session run long tasks while your computer is off.
 4. **Tell Claude never to commit or push,** in the project's instructions. Claude may read, edit and create files, run the step's commands and look at Git status and diffs. The one exception is a cloud session: there Claude commits to its own branch, never to `main`, and you review that branch in Step 5.
-5. **Work in threads,** one new thread for each step, inside the step's folder.
+5. **Brief the coordinator in the main chat.** Ask it to start a focused thread for each step or job. Do the step's work in that thread, inside its folder. If the redesigned coordinator is not available, follow the Step 00 stand-in.
 6. **Open the same folder in VS Code** if you want to read or edit the files yourself, beside Claude.
 
 **The method outlasts the tools.** These are the tools we use as of November 2026. If one changes, keep the role and swap the tool.
 
 | Role | Our tool today |
 | --- | --- |
-| AI workspace | Claude project, with threads |
+| AI workspace | Claude project coordinator in the main chat, with focused threads for the work |
 | Standing instructions for the AI | The project's instructions (and the bootcamp's `AGENTS.md`, which `CLAUDE.md` loads) |
 | Version control and shared copy | Git and GitHub |
 | Your review and commits | GitHub Desktop |
@@ -223,7 +223,7 @@ For a milestone step, then ask a second AI to review it: open the same folder in
 ## Checklist before you tag a step
 
 - [ ] The step's "Done when" sentence is written in `NOTES.md`.
-- [ ] You worked in a thread of your Claude project, and Claude didn't commit or push.
+- [ ] You briefed the project coordinator to start a focused thread (or used the Step 00 stand-in), and Claude didn't commit or push.
 - [ ] No key, token or `.dev.vars` is in the diff, and Claude had only the access the step needed.
 - [ ] Every test and checklist item passes on the final version, including the cross-tenant tests from step 7 on.
 - [ ] Each graded area reached 9.5, or you wrote down the gap in `NOTES.md`.
