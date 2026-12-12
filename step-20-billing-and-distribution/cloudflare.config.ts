@@ -25,6 +25,10 @@ export default defineConfig({
 	accountId: "67f7abb4a223bca8e762421397d5b901",
 	worker: {
 		...WORKER_REFERENCE,
+		// D1 for this step is in Singapore. Claude's token request arrives from
+		// Virginia and was cancelled at 10s after a fresh deploy. Run the Worker
+		// next to the database so that request finishes.
+		placement: { mode: "targeted", region: "aws:ap-southeast-1" },
 		observability: {
 			enabled: true,
 			logs: {
