@@ -161,7 +161,7 @@ The top row is set up once, in class 1. The bottom row repeats for every step, a
 **Then, for every step:**
 
 1. **Sync.** On your fork's GitHub page click **Sync fork → Update branch**, then **Fetch origin** and **Pull origin** in GitHub Desktop.
-2. **Start a new thread** for the step in your Claude project. From step 2, the first prompt copies the previous step's code into the new folder, with its own Worker name, KV namespace, D1 database, Neon branch and Hyperdrive config, as [Copying a step](../AGENTS.md#copying-a-step) says. Read Claude's plan before you let it start.
+2. **Brief the coordinator** in your Claude project's main chat to start a focused thread for the step. From step 2, the first prompt copies the previous step's code into the new folder, with its own Worker name, KV namespace, D1 database, Neon branch and Hyperdrive config, as [Copying a step](../AGENTS.md#copying-a-step) says. Read Claude's plan before you let it start. If the redesigned coordinator is not available, start the thread yourself as Step 00 describes.
 3. **Build it, prompt by prompt.** Paste the step's prompts in order, and read what Claude proposes before you approve it.
 4. **Check it yourself.** Run the typecheck and the tests, call the server in the MCP Inspector, and from step 7 run the cross-tenant suite. Claude saying "it works" is not a check.
 5. **Deploy and test in both clients.** Deploy as `learn-mcp-step-NN`, connect it in Claude and ChatGPT, and save `claude.png` and `chatgpt.png` in the step folder. Put the live `/mcp` URL at the top of `NOTES.md`.

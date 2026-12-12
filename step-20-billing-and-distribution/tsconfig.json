@@ -1,0 +1,17 @@
+{
+  // TypeScript only type-checks (noEmit); cf and the Cloudflare Vite plugin build the Worker.
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // The database scripts run directly in Node 26 (type stripping), which needs the .ts in imports.
+    "allowImportingTsExtensions": true,
+    "types": ["node", "@cloudflare/vitest-plugin/types", "vite/client"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "vitest.config.ts", ".cloudflare/types/**/*.d.ts"]
+}
