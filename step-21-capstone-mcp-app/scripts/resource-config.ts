@@ -1,15 +1,24 @@
 /**
  * Resource names shared by the Cloudflare config and local Node scripts.
  *
- * Step 21's own D1 database and Hyperdrive configs (query caching off).
- * Deployed at https://learn-mcp-step-21.ridanaaz.workers.dev/mcp.
+ * Production is deployed at https://learn-mcp-step-21.ridanaaz.workers.dev/mcp.
+ * Staging is a second Worker with its own D1, KV, Hyperdrive and Neon branches.
  */
 export const WORKER_NAME = "learn-mcp-step-21";
+export const STAGING_WORKER_NAME = `${WORKER_NAME}-staging`;
 
 export const AUTH_DATABASE = {
 	name: "learn-mcp-step-21-auth",
 	id: "6c4451d1-7b91-4932-8169-95dd6b1d969b",
 } as const;
+
+export const STAGING_AUTH_DATABASE = {
+	name: "learn-mcp-step-21-staging-auth",
+	id: "f3c8a59e-d23c-4641-b7a3-16ec62d0b33a",
+} as const;
+
+export const SETTINGS_CACHE_ID = "d5d51180194d4ad58089a8e2d6432798";
+export const STAGING_SETTINGS_CACHE_ID = "53132906fd784151b02d110fe82116cf";
 
 export const HYPERDRIVE_CONFIGS = {
 	HYPERDRIVE: {
@@ -19,5 +28,16 @@ export const HYPERDRIVE_CONFIGS = {
 	HYPERDRIVE_ENTERPRISE: {
 		name: `${WORKER_NAME}-enterprise`,
 		id: "862dcffdcb744b70a7f18159bea3f5a9",
+	},
+} as const;
+
+export const STAGING_HYPERDRIVE_CONFIGS = {
+	HYPERDRIVE: {
+		name: STAGING_WORKER_NAME,
+		id: "f92b55c90a1f427b81ca52655310b718",
+	},
+	HYPERDRIVE_ENTERPRISE: {
+		name: `${STAGING_WORKER_NAME}-enterprise`,
+		id: "a529fe846dcc4aa3a491019096ee03c6",
 	},
 } as const;

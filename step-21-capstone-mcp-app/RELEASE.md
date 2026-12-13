@@ -1,20 +1,22 @@
 # Step 21: release
 
-Deployed 13 Dec 2026: https://learn-mcp-step-21.ridanaaz.workers.dev/mcp (version `5c17d354-384c-4525-a0c4-d56a121c15ab`). `/mcp` answers 401 until someone signs in, which is the right challenge. The Hyperdrive ids are step 21's own, caching off. Shared is `learn-mcp-step-21` (`c45f8d9db3114a77aa3cb1a076e1b7ff`) on branch `step-21`. Enterprise is `learn-mcp-step-21-enterprise` (`862dcffdcb744b70a7f18159bea3f5a9`) on `step-21-live`. `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set on the Worker. Their values are not in git.
+Deployed 13 Dec 2026: https://learn-mcp-step-21.ridanaaz.workers.dev/mcp (version `5c17d354-384c-4525-a0c4-d56a121c15ab`). `/mcp` answers 401 until someone signs in, which is the right challenge. The Hyperdrive ids are step 21's own, caching off. Shared is `learn-mcp-step-21` (`c45f8d9db3114a77aa3cb1a076e1b7ff`) on branch `step-21`. Enterprise is `learn-mcp-step-21-enterprise` (`862dcffdcb744b70a7f18159bea3f5a9`) on `step-21-live`. `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set on the production Worker. Their values are not in git.
+
+Staging deployed 13 Dec 2026: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp (version `f0b82d8a-5f7d-4660-9e18-d943e1907c02`). `/mcp` answers 401, OAuth metadata and `/sign-in` answer 200. `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set on the staging Worker as different values from production.
 
 Staging and production must not share a Worker, a D1 database, a KV namespace, a Hyperdrive config or a Neon branch. Renaming the Worker and reusing step 20's resources does not count.
 
 | Environment | Worker | Business data | Auth data |
 | --- | --- | --- | --- |
 | dev | `cf dev` | Neon dev branches in `.env` | local D1 |
-| staging | `learn-mcp-step-21-staging` (not created yet) | a `step-21-staging` Neon branch, its own Hyperdrive | its own D1 |
+| staging | `learn-mcp-step-21-staging` at https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp | shared and enterprise `step-21-staging` branches, Hyperdrive `learn-mcp-step-21-staging` and `-staging-enterprise` | D1 `learn-mcp-step-21-staging-auth` |
 | production | `learn-mcp-step-21` at https://learn-mcp-step-21.ridanaaz.workers.dev/mcp | shared branch `step-21`, enterprise branch `step-21-live`, each with its own Hyperdrive | D1 `learn-mcp-step-21-auth` |
 
 ## Before a release
 
 - [x] Hyperdrive ids in `scripts/resource-config.ts` are step 21's own. D1 and KV already were.
-- [ ] Create the staging Worker, D1, KV, Hyperdrive and Neon branch as their own resources. Production gets a different set.
-- [ ] Apply migrations on staging when it exists. Production is already on 0001–0006 (shared branch `step-21` and enterprise branch `step-21-live`). Dev stays on `step-21-dev`. A code rollback does not undo a migration.
+- [x] Staging is its own Worker, D1 (`learn-mcp-step-21-staging-auth`), KV (`learn-mcp-step-21-staging-settings`), Hyperdrive (`f92b55c90a1f427b81ca52655310b718` and `a529fe846dcc4aa3a491019096ee03c6`), Workflow and rate-limit namespace `2102`. Two graded step-18 staging Hyperdrive configs were deleted to stay on the account's 10-config limit.
+- [x] Staging Neon branches `step-21-staging` are on 0001–0006. Production is already on 0001–0006 (shared branch `step-21` and enterprise branch `step-21-live`). Dev stays on `step-21-dev`. A code rollback does not undo a migration.
 - [ ] `npm run typecheck`, `bash scripts/check-architecture.sh`, and the test suite, from this folder.
 - [ ] The manual eval pass in `evals/manual-pass.md` is filled in for claude.ai, Claude Desktop and ChatGPT. A blank cell is not a pass.
 

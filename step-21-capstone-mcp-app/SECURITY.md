@@ -45,7 +45,7 @@ A remote MCP server at `/mcp`. A shop's staff and managers sign in with Better A
 
 ## 6. Rotating secrets
 
-Rotate a secret at once if it may have leaked, and when someone who had it leaves. The learner runs `npx cf workers secrets update <NAME> --worker learn-mcp-step-21` and types the value at the prompt. Do not put the value in chat or in a file.
+Rotate a secret at once if it may have leaked, and when someone who had it leaves. The learner runs `npx cf workers secrets update <NAME> --worker learn-mcp-step-21` (or `--worker learn-mcp-step-21-staging`) and types the value at the prompt. Do not put the value in chat or in a file. Staging secrets are different values from production.
 
 | Secret | What breaks |
 | --- | --- |

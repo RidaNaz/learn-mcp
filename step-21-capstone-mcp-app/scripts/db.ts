@@ -16,7 +16,11 @@
  * .env.production (live branches). The scripts connect as the Neon OWNER role.
  */
 import { Pool } from "@neondatabase/serverless";
-import { HYPERDRIVE_CONFIGS } from "./resource-config.ts";
+import { HYPERDRIVE_CONFIGS, STAGING_HYPERDRIVE_CONFIGS } from "./resource-config.ts";
+
+function configs() {
+  return process.argv.includes("--staging") ? STAGING_HYPERDRIVE_CONFIGS : HYPERDRIVE_CONFIGS;
+}
 
 export interface Target {
   binding: string;
@@ -28,7 +32,7 @@ export interface Target {
 
 /** The names that go with one Hyperdrive binding. */
 export function targetFor(binding: string): Target {
-  const config = Object.entries(HYPERDRIVE_CONFIGS).find(([name]) => name === binding)?.[1];
+  const config = Object.entries(configs()).find(([name]) => name === binding)?.[1];
   if (!config) throw new Error(`"${binding}" isn't a configured tenant database binding.`);
   const suffix = binding === "HYPERDRIVE" ? undefined : binding.slice("HYPERDRIVE_".length);
   return {
@@ -48,7 +52,7 @@ export function targetFromArgs(argv = process.argv): Target {
 
 /** Every tenant database the Worker is bound to, from cloudflare.config.ts. */
 export function tenantTargets(): Target[] {
-  return Object.keys(HYPERDRIVE_CONFIGS).map((binding) => targetFor(binding));
+  return Object.keys(configs()).map((binding) => targetFor(binding));
 }
 
 export function ownerUrl(target: Target = targetFor("HYPERDRIVE")): URL {

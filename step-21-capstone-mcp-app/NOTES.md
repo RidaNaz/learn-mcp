@@ -1,6 +1,8 @@
 https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
 
-> Not deployed yet. This file is a work in progress: the design below is drafted by Claude as facts for Rida to approve, and her own sections are marked **(Rida)** and still empty.
+Staging: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp
+
+> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. The design below is drafted by Claude as facts for Rida to approve, and her own sections are marked **(Rida)** and still empty.
 
 # Step 21: Stockroom Inventory (capstone)
 
@@ -76,7 +78,7 @@ Also, because they would refuse the product otherwise: a read-only export of thi
 
 Phase F is in the working tree (not committed, not deployed). The draft is a Durable Object (`get_order_draft`, `update_order_draft`, `save_draft_as_order`, `discard_order_draft`): saving it creates the Neon purchase order, and the draft is cleared only after that succeeds. `export_inventory` lists this company's stock and open orders. The follow-up Workflow waits up to a day for a partner's approval or for the rest of a delivery, re-checks in D1 that the starter is still a manager, and writes an audit row only if they still are. `get_company_playbook` and `update_company_playbook` hold the shop's reorder rules, and the shared skill is `weekly-reorder-review`. Migration `0006_company_playbook.sql` is applied on both dev databases.
 
-Phase G so far (not committed, not deployed): `SECURITY.md` names seven risks and the test for each. An order note and a supplier's payment terms that say to cancel every order and remove everyone are returned as data, and a forged confirmation cancels nothing (`test/injection.test.ts`). `OBSERVABILITY.md` and `RELEASE.md` are written. The eval set is 25 prompts in `evals/prompts.json`. `evals/manual-pass.md` is blank until Rida runs it in each client. Deployed 13 Dec 2026 at https://learn-mcp-step-21.ridanaaz.workers.dev/mcp. An anonymous call gets 401 with the sign-in challenge, and the OAuth metadata returns 200. `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set on the Worker. The automated eval is not run yet: it needs an API key. Staging is not created. The Hyperdrive configs are step 21's own: shared `c45f8d9db3114a77aa3cb1a076e1b7ff` on branch `step-21` (migrations 0001–0006, no shop rows yet), and enterprise `862dcffdcb744b70a7f18159bea3f5a9` on branch `step-21-live`. Schema-only was refused because the project has an old `stripe_billing_lookup` role, so `step-21-live` is a copy of `step-21-dev`, including its test rows. The enterprise branch named `step-21` is still the step 20 sales database and was not migrated.
+Phase G so far (not committed, not deployed): `SECURITY.md` names seven risks and the test for each. An order note and a supplier's payment terms that say to cancel every order and remove everyone are returned as data, and a forged confirmation cancels nothing (`test/injection.test.ts`). `OBSERVABILITY.md` and `RELEASE.md` are written. The eval set is 25 prompts in `evals/prompts.json`. `evals/manual-pass.md` is blank until Rida runs it in each client. Deployed 13 Dec 2026 at https://learn-mcp-step-21.ridanaaz.workers.dev/mcp. An anonymous call gets 401 with the sign-in challenge, and the OAuth metadata returns 200. `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set on the Worker. The automated eval is not run yet: it needs an API key. Staging is its own Worker at https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp, with its own D1, KV, Hyperdrive and `step-21-staging` Neon branches. Staging `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set (different values from production). The production Hyperdrive configs are step 21's own: shared `c45f8d9db3114a77aa3cb1a076e1b7ff` on branch `step-21` (migrations 0001–0006, no shop rows yet), and enterprise `862dcffdcb744b70a7f18159bea3f5a9` on branch `step-21-live`. Schema-only was refused because the project has an old `stripe_billing_lookup` role, so `step-21-live` is a copy of `step-21-dev`, including its test rows. The enterprise branch named `step-21` is still the step 20 sales database and was not migrated.
 
 ### Extras we will not build
 - Resources and starter prompts: the weekly check is the skill above. A prompt would not keep the shop's own rules.
@@ -96,9 +98,28 @@ Two fictional companies with different stock, suppliers and users (one manager a
 ### Carry-forward from earlier steps
 Forced RLS with the `NOLOGIN NOBYPASSRLS` `app_rw` role, the company set once per transaction in `src/db.ts`, sealed cursors keyed from `BETTER_AUTH_SECRET`, the cross-tenant suite as its own CI step that fails on an uncovered tool, sealed confirmations for destructive tools, the architecture check (rules A1 to A5), audit log, untrusted-text handling, TypeScript 7, today's UTC compatibility date, no `nodejs_compat`.
 
-## Handover draft
+## Handover
 
-Not a live offer yet. The Worker is deployed and both secrets are set. This is the price, the setup, the limits and a demo outline for Rida to say in her own words.
+Not a live offer yet. The Worker is deployed and both secrets are set. This is the price, the setup, the limits, the shape of the server, and a demo outline for Rida to say in her own words.
+
+### Architecture
+
+```mermaid
+flowchart LR
+  clients["Claude and ChatGPT"] -->|"Streamable HTTP /mcp"| worker["Worker learn-mcp-step-21"]
+  worker --> auth["Better Auth on D1"]
+  worker --> tenant["tenant.ts: company, user, role"]
+  tenant --> router["router.ts: shared or dedicated"]
+  router --> hd["Hyperdrive, cache off"]
+  hd --> neon["Neon: supplier, product, stock_movement, purchase_order"]
+  worker --> kv["KV settings cache"]
+  worker --> draft["UserState Durable Object: order draft"]
+  worker --> follow["OrderFollowUp Workflow"]
+  follow --> neon
+  follow --> auth
+```
+
+The company comes only from the verified token. `src/db.ts` is the only place that opens a Neon transaction and sets `app.tenant_id`. Row-level security then keeps each shop on its own rows. A half-written list lives in the Durable Object until it is saved as a purchase order. The Workflow waits; it does not approve or receive.
 
 ### Price
 
