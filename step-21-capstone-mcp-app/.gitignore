@@ -1,0 +1,11 @@
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/
+node_modules/
+
+# Hyperdrive request files hold a database password: never commit them.
+hyperdrive*.json
