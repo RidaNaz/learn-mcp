@@ -1,6 +1,6 @@
 // Must stay the first import: see zod-first.ts.
 import { zodReady } from "./zod-first";
-import { env } from "cloudflare:workers";
+import { WorkflowEntrypoint, env, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { createMcpHandler } from "agents/mcp/server";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider";
@@ -13,11 +13,19 @@ import { resolveTenant, type TenantContext } from "./tenant";
 import { errorSummary, logEvent } from "./log";
 import { cursorSealer, type CursorSealer } from "./cursor";
 import { userStateFor } from "./user-state";
+import { runOrderFollowUp, type FollowUpParams } from "./order-follow-up";
 import { companyPage, consentPage, invitePage, selectCompanyPage, signInPage } from "./pages";
 import { MCP_SCOPES } from "./scopes";
 
 // The Durable Object class must be exported from the Worker's main module.
 export { UserState } from "./user-state";
+
+/** Phase F: waits for a partner's approval, or for the rest of a delivery. */
+export class OrderFollowUp extends WorkflowEntrypoint<Env, FollowUpParams> {
+  async run(event: Readonly<WorkflowEvent<FollowUpParams>>, step: WorkflowStep) {
+    return runOrderFollowUp({ db: this.env.DB, databaseFor: (company) => databaseFor(this.env, company) }, event.payload, step);
+  }
+}
 
 if (!zodReady) throw new Error("Zod failed to initialise.");
 const resource = `${env.BETTER_AUTH_URL}/mcp`;
@@ -37,7 +45,7 @@ const mcpHandler = createMcpHandler(
     if (!tenant || !cursors || !inventory || !members) throw new Error("No verified tenant for this request.");
     // `inventory` is this company's database, picked by the tenant router; the
     // tools can't tell which tier it is. Every query runs in forTenant().
-    return buildServer({ inventory, db: env.DB, tenant, cursors, members, settingsCache: env.SETTINGS_CACHE, userState: userStateFor(env.USER_STATE, tenant), confirmKey: env.CONFIRM_STATE_KEY, readLimit: env.READ_LIMIT });
+    return buildServer({ inventory, db: env.DB, tenant, cursors, members, settingsCache: env.SETTINGS_CACHE, userState: userStateFor(env.USER_STATE, tenant), followUps: env.ORDER_FOLLOW_UP, confirmKey: env.CONFIRM_STATE_KEY, readLimit: env.READ_LIMIT });
   },
   { route: "/mcp", allowedHostnames: [ownHost], allowedOriginHostnames: [ownHost] },
 );

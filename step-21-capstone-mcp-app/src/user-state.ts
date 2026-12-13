@@ -33,14 +33,13 @@ export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_DRAFT_LINES = 20;
 
 export interface DraftLine {
-  product: string;
+  sku: string;
   quantity: number;
 }
 
 export interface Draft {
   draftId: string;
-  customer: string | null;
-  orderedAt: string | null;
+  notes: string | null;
   lines: DraftLine[];
   updatedAt: string;
   /** When the alarm will clear it if nobody touches it again. */
@@ -48,9 +47,8 @@ export interface Draft {
 }
 
 export interface DraftChange {
-  customer?: string;
-  orderedAt?: string;
-  /** Sets each product's quantity; 0 removes the line. Products are matched ignoring case. */
+  notes?: string;
+  /** Sets each SKU's quantity; 0 removes the line. SKUs are matched ignoring case. */
   lines?: DraftLine[];
 }
 
@@ -67,16 +65,15 @@ export class UserState extends DurableObject<Env> {
     // Tables are created once per object; IF NOT EXISTS makes it cheap after that.
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS write_calls (at INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS draft (
+      CREATE TABLE IF NOT EXISTS order_draft (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         draft_id TEXT NOT NULL,
-        customer TEXT,
-        ordered_at TEXT,
+        notes TEXT,
         updated_at INTEGER NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS draft_lines (
+      CREATE TABLE IF NOT EXISTS order_draft_lines (
         key TEXT PRIMARY KEY,
-        product TEXT NOT NULL,
+        sku TEXT NOT NULL,
         quantity INTEGER NOT NULL,
         position INTEGER NOT NULL
       );
@@ -102,79 +99,71 @@ export class UserState extends DurableObject<Env> {
     return { ok: true, remaining: RATE_LIMIT.calls - rows.n - 1 };
   }
 
-  /** The current draft, or null. */
+  /** The current half-written purchase order, or null. It is not an order until it is saved to Neon. */
   getDraft(): Draft | null {
-    const head = this.sql
-      .exec<{ draft_id: string; customer: string | null; ordered_at: string | null; updated_at: number }>("SELECT draft_id, customer, ordered_at, updated_at FROM draft WHERE id = 1")
-      .toArray()[0];
+    const head = this.sql.exec<{ draft_id: string; notes: string | null; updated_at: number }>("SELECT draft_id, notes, updated_at FROM order_draft WHERE id = 1").toArray()[0];
     if (!head) return null;
-    const lines = this.sql.exec<{ product: string; quantity: number }>("SELECT product, quantity FROM draft_lines ORDER BY position").toArray();
+    const lines = this.sql.exec<{ sku: string; quantity: number }>("SELECT sku, quantity FROM order_draft_lines ORDER BY position").toArray();
     return {
       draftId: head.draft_id,
-      customer: head.customer,
-      orderedAt: head.ordered_at,
-      lines: lines.map((l) => ({ product: l.product, quantity: l.quantity })),
+      notes: head.notes,
+      lines,
       updatedAt: new Date(head.updated_at).toISOString(),
       expiresAt: new Date(head.updated_at + DRAFT_TTL_MS).toISOString(),
     };
   }
 
   /**
-   * Changes the draft (starting one if there is none). The caller has already
-   * checked the customer and product names against the company's catalog.
-   * All or nothing: if the change would pass the line cap, nothing changes.
+   * Changes the half-written order (starting one if there is none). The caller
+   * has already checked the SKUs against the company's catalog. All or nothing:
+   * if the change would pass the line cap, nothing changes.
    */
   async changeDraft(change: DraftChange, now: number = Date.now()): Promise<ChangeResult> {
     let result: ChangeResult;
     try {
       result = this.ctx.storage.transactionSync((): ChangeResult => {
-      const existing = this.sql.exec<{ draft_id: string }>("SELECT draft_id FROM draft WHERE id = 1").toArray()[0];
-      if (!existing) {
-        this.sql.exec("INSERT INTO draft (id, draft_id, updated_at) VALUES (1, ?, ?)", crypto.randomUUID(), now);
-      }
-      if (change.customer !== undefined) this.sql.exec("UPDATE draft SET customer = ? WHERE id = 1", change.customer);
-      if (change.orderedAt !== undefined) this.sql.exec("UPDATE draft SET ordered_at = ? WHERE id = 1", change.orderedAt);
-      for (const line of change.lines ?? []) {
-        const key = line.product.toLowerCase();
-        if (line.quantity === 0) {
-          this.sql.exec("DELETE FROM draft_lines WHERE key = ?", key);
-        } else {
-          this.sql.exec(
-            `INSERT INTO draft_lines (key, product, quantity, position)
-             VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM draft_lines))
-             ON CONFLICT (key) DO UPDATE SET product = excluded.product, quantity = excluded.quantity`,
-            key, line.product, line.quantity,
-          );
+        const existing = this.sql.exec<{ draft_id: string }>("SELECT draft_id FROM order_draft WHERE id = 1").toArray()[0];
+        if (!existing) this.sql.exec("INSERT INTO order_draft (id, draft_id, updated_at) VALUES (1, ?, ?)", crypto.randomUUID(), now);
+        if (change.notes !== undefined) this.sql.exec("UPDATE order_draft SET notes = ? WHERE id = 1", change.notes);
+        for (const line of change.lines ?? []) {
+          const key = line.sku.toLowerCase();
+          if (line.quantity === 0) {
+            this.sql.exec("DELETE FROM order_draft_lines WHERE key = ?", key);
+          } else {
+            this.sql.exec(
+              `INSERT INTO order_draft_lines (key, sku, quantity, position)
+               VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM order_draft_lines))
+               ON CONFLICT (key) DO UPDATE SET sku = excluded.sku, quantity = excluded.quantity`,
+              key,
+              line.sku.toUpperCase(),
+              line.quantity,
+            );
+          }
         }
-      }
-      const count = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM draft_lines").one().n;
-      if (count > MAX_DRAFT_LINES) {
-        // Throwing rolls back the whole change.
-        throw new DraftTooLong(`A draft can have at most ${MAX_DRAFT_LINES} products; this change would make ${count}. Nothing was changed.`);
-      }
-      this.sql.exec("UPDATE draft SET updated_at = ? WHERE id = 1", now);
-      return { ok: true, draft: this.getDraft()! };
+        const count = this.sql.exec<{ n: number }>("SELECT count(*) AS n FROM order_draft_lines").one().n;
+        if (count > MAX_DRAFT_LINES) {
+          throw new DraftTooLong(`A draft can have at most ${MAX_DRAFT_LINES} products; this change would make ${count}. Nothing was changed.`);
+        }
+        this.sql.exec("UPDATE order_draft SET updated_at = ? WHERE id = 1", now);
+        return { ok: true, draft: this.getDraft()! };
       });
     } catch (error) {
-      // An RPC caller can't tell error classes apart, so a refused change
-      // comes back as a plain result the tool can show.
       if (error instanceof DraftTooLong) return { ok: false, reason: error.message };
       throw error;
     }
-    // A fresh day-long timer on every change: only a draft left alone is cleared.
     await this.ctx.storage.setAlarm(now + DRAFT_TTL_MS);
     return result;
   }
 
   /**
-   * Clears the draft. With a draftId (from submit_draft), only if it is still
-   * that draft, so a draft the user started meanwhile is never thrown away.
+   * Clears the draft. With a draftId, only if it is still that draft, so a
+   * list the user started meanwhile is never thrown away.
    */
   async clearDraft(draftId?: string): Promise<boolean> {
-    const head = this.sql.exec<{ draft_id: string }>("SELECT draft_id FROM draft WHERE id = 1").toArray()[0];
+    const head = this.sql.exec<{ draft_id: string }>("SELECT draft_id FROM order_draft WHERE id = 1").toArray()[0];
     if (!head || (draftId !== undefined && head.draft_id !== draftId)) return false;
-    this.sql.exec("DELETE FROM draft_lines");
-    this.sql.exec("DELETE FROM draft");
+    this.sql.exec("DELETE FROM order_draft_lines");
+    this.sql.exec("DELETE FROM order_draft");
     await this.ctx.storage.deleteAlarm();
     return true;
   }
@@ -185,12 +174,12 @@ export class UserState extends DurableObject<Env> {
    * the alarm wakes it just for this.
    */
   async alarm(): Promise<void> {
-    const head = this.sql.exec<{ updated_at: number }>("SELECT updated_at FROM draft WHERE id = 1").toArray()[0];
+    const head = this.sql.exec<{ updated_at: number }>("SELECT updated_at FROM order_draft WHERE id = 1").toArray()[0];
     if (!head) return;
     const due = head.updated_at + DRAFT_TTL_MS;
     if (Date.now() >= due) {
-      this.sql.exec("DELETE FROM draft_lines");
-      this.sql.exec("DELETE FROM draft");
+      this.sql.exec("DELETE FROM order_draft_lines");
+      this.sql.exec("DELETE FROM order_draft");
       // Old rate-limit rows are useless after a minute; drop them too.
       this.sql.exec("DELETE FROM write_calls WHERE at <= ?", Date.now() - RATE_LIMIT.windowMs);
     } else {

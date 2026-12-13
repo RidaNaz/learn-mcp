@@ -17,11 +17,13 @@ vi.setConfig({ testTimeout: 120_000 });
 let co: TestCompany;
 let maha: Person;
 let sami: Person;
+let partner: Person;
 
 beforeAll(async () => {
   co = await newCompany("Maha");
   maha = co.manager;
   sami = await co.addStaff("Sami");
+  partner = await co.addStaff("Nida", "admin");
 }, 120_000);
 afterAll(() => dropCompany(co.orgId));
 
@@ -169,22 +171,26 @@ describe("purchase orders: the lifecycle and who may do what", () => {
   const order = (r: Awaited<ReturnType<typeof call>>) => data<{ order: { ref: string; status: string; total: number; lines: Array<{ sku: string; quantity: number; received_quantity: number }> } }>(r).order;
   const rice100 = [{ sku: "RICE-5K", quantity: 100 }, { sku: "OIL-1L", quantity: 20 }]; // 100*1500 + 20*450 = 159,000
 
-  it("creates a draft at today's costs, for one supplier only", async () => {
-    const r = await call(sami.client, "create_purchase_order", { lines: rice100, notes: "weekly top-up" });
+  it("creates a draft at today's costs, for one supplier only, and staff cannot place an order", async () => {
+    const staff = await call(sami.client, "create_purchase_order", { lines: rice100 });
+    expect(staff.isError).toBe(true);
+    expect(text(staff)).toMatch(/^Forbidden/);
+
+    const r = await call(maha.client, "create_purchase_order", { lines: rice100, notes: "weekly top-up" });
     expect(r.isError, text(r)).toBeFalsy();
     expect(order(r)).toMatchObject({ status: "draft", total: 159_000 });
     expect(order(r).ref).toMatch(/^PO-\d{5}$/);
 
-    const mixed = await call(sami.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 1 }, { sku: "BRUSH-2", quantity: 1 }] });
+    const mixed = await call(maha.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 1 }, { sku: "BRUSH-2", quantity: 1 }] });
     expect(mixed.isError).toBe(true);
     expect(text(mixed)).toContain("different suppliers");
-    expect((await call(sami.client, "create_purchase_order", { lines: [{ sku: "NOPE-1", quantity: 1 }] })).isError).toBe(true);
-    expect((await call(sami.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 1 }, { sku: "rice-5k", quantity: 2 }] })).isError).toBe(true);
+    expect((await call(maha.client, "create_purchase_order", { lines: [{ sku: "NOPE-1", quantity: 1 }] })).isError).toBe(true);
+    expect((await call(maha.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 1 }, { sku: "rice-5k", quantity: 2 }] })).isError).toBe(true);
   });
 
   it("list_low_stock shows what is on order once a PO is submitted", async () => {
-    const po = order(await call(sami.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 40 }] }));
-    await call(sami.client, "submit_purchase_order", { ref: po.ref });
+    const po = order(await call(maha.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 40 }] }));
+    await call(maha.client, "submit_purchase_order", { ref: po.ref });
     const low = data<StockPage>(await call(sami.client, "list_low_stock"));
     expect(low.rows.find((x) => x.sku === "RICE-5K")!.on_order).toBeGreaterThanOrEqual(40);
   });
@@ -198,7 +204,9 @@ describe("purchase orders: the lifecycle and who may do what", () => {
     expect(order(await call(maha.client, "submit_purchase_order", { ref: po.ref })).status).toBe("submitted");
     expect((await call(maha.client, "submit_purchase_order", { ref: po.ref })).isError).toBe(true); // not twice
 
-    expect(order(await call(maha.client, "approve_purchase_order", { ref: po.ref })).status).toBe("approved");
+    // The person who raised it cannot approve it. A different manager can.
+    expect((await call(maha.client, "approve_purchase_order", { ref: po.ref })).isError).toBe(true);
+    expect(order(await call(partner.client, "approve_purchase_order", { ref: po.ref })).status).toBe("approved");
 
     // A partial delivery: stock goes up, the order stays approved.
     const before = data<StockPage>(await call(maha.client, "find_products", { query: "BRUSH-2" })).rows[0]!.on_hand;
@@ -219,45 +227,33 @@ describe("purchase orders: the lifecycle and who may do what", () => {
     expect((await call(maha.client, "cancel_purchase_order", { ref: po.ref })).isError).toBe(true);
   });
 
-  it("only the author or a manager submits; a bad reference is a clear error", async () => {
+  it("staff cannot submit; a bad reference is a clear error", async () => {
     const po = order(await call(maha.client, "create_purchase_order", { lines: [{ sku: "OIL-1L", quantity: 5 }] }));
     const other = await co.addStaff("Tahir");
     const r = await call(other.client, "submit_purchase_order", { ref: po.ref });
     expect(r.isError).toBe(true);
-    expect(text(r)).toContain("someone else");
+    expect(text(r)).toMatch(/^Forbidden/);
     const bad = await call(sami.client, "get_purchase_order", { ref: "banana" });
     expect(bad.isError).toBe(true);
     expect(text(bad)).toContain("PO-00042");
     expect(text(await call(sami.client, "get_purchase_order", { ref: "PO-99999" }))).toContain("No purchase order");
   });
 
-  it("the approval limit: with none set a manager approves everything; below the limit staff approve their own; at or above it they can't", async () => {
-    const small = order(await call(sami.client, "create_purchase_order", { lines: [{ sku: "OIL-1L", quantity: 10 }] })); // 4,500
-    await call(sami.client, "submit_purchase_order", { ref: small.ref });
-
-    // No settings yet, so no limit: staff are refused and told a manager must approve.
-    const noLimit = await call(sami.client, "approve_purchase_order", { ref: small.ref });
-    expect(noLimit.isError).toBe(true);
-    expect(text(noLimit)).toMatch(/^Forbidden/);
-
-    // Only a manager can set the limit.
+  it("under the limit, submitting approves; at or above it, a different manager must approve", async () => {
     expect(text(await call(sami.client, "update_company_settings", { currency: "PKR", approval_limit: 50_000 }))).toMatch(/^Forbidden/);
     const saved = await call(maha.client, "update_company_settings", { currency: "PKR", approval_limit: 50_000 });
     expect(saved.isError, text(saved)).toBeFalsy();
 
-    expect(order(await call(sami.client, "approve_purchase_order", { ref: small.ref })).status).toBe("approved"); // 4,500 < 50,000, and her own
+    const small = order(await call(maha.client, "create_purchase_order", { lines: [{ sku: "OIL-1L", quantity: 10 }] })); // 4,500
+    expect(order(await call(maha.client, "submit_purchase_order", { ref: small.ref })).status).toBe("approved");
 
-    const big = order(await call(sami.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 100 }] })); // 150,000
-    await call(sami.client, "submit_purchase_order", { ref: big.ref });
-    const refused = await call(sami.client, "approve_purchase_order", { ref: big.ref });
+    const big = order(await call(maha.client, "create_purchase_order", { lines: [{ sku: "RICE-5K", quantity: 100 }] })); // 150,000
+    expect(order(await call(maha.client, "submit_purchase_order", { ref: big.ref })).status).toBe("submitted");
+    const refused = await call(maha.client, "approve_purchase_order", { ref: big.ref });
     expect(refused.isError).toBe(true);
-    expect(text(refused)).toContain("manager");
-    expect(order(await call(maha.client, "approve_purchase_order", { ref: big.ref })).status).toBe("approved");
-
-    // Staff can't approve someone else's order, however small.
-    const mine = order(await call(maha.client, "create_purchase_order", { lines: [{ sku: "OIL-1L", quantity: 1 }] }));
-    await call(maha.client, "submit_purchase_order", { ref: mine.ref });
-    expect((await call(sami.client, "approve_purchase_order", { ref: mine.ref })).isError).toBe(true);
+    expect(text(refused)).toContain("different manager");
+    expect((await call(sami.client, "approve_purchase_order", { ref: big.ref })).isError).toBe(true);
+    expect(order(await call(partner.client, "approve_purchase_order", { ref: big.ref })).status).toBe("approved");
   });
 
   it("list_purchase_orders filters by status and pages; get_purchase_order shows the lines", async () => {

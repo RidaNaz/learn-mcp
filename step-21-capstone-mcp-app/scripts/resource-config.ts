@@ -1,8 +1,8 @@
 /**
  * Resource names shared by the Cloudflare config and local Node scripts.
  *
- * Step 21's own D1 database. The Hyperdrive ids below are still step 20's
- * until step 21's configs are created: replace them BEFORE any deploy.
+ * Step 21's own D1 database and Hyperdrive configs (query caching off).
+ * Deployed at https://learn-mcp-step-21.ridanaaz.workers.dev/mcp.
  */
 export const WORKER_NAME = "learn-mcp-step-21";
 
@@ -14,10 +14,10 @@ export const AUTH_DATABASE = {
 export const HYPERDRIVE_CONFIGS = {
 	HYPERDRIVE: {
 		name: WORKER_NAME,
-		id: "910c22a658d847fe9a71d47f606d731c",
+		id: "c45f8d9db3114a77aa3cb1a076e1b7ff",
 	},
 	HYPERDRIVE_ENTERPRISE: {
 		name: `${WORKER_NAME}-enterprise`,
-		id: "fdbc0bfcc9984617bf2453ff15348ee4",
+		id: "862dcffdcb744b70a7f18159bea3f5a9",
 	},
 } as const;

@@ -359,36 +359,47 @@ const NEXT_STEP: Record<PoStatus, string> = {
   cancelled: "It was cancelled and can't be changed.",
 };
 
+async function approvalLimit(tx: Tx, orgId: string): Promise<number> {
+  const [settings] = await tx.rows<{ approval_limit: number }>(PO_SQL.settings, [orgId]);
+  return settings?.approval_limit ?? 0;
+}
+
+/**
+ * Managers place orders. Under the company's approval limit, submitting is
+ * enough and the order is approved in the same transaction. At or above the
+ * limit (or when no limit is set) it waits for a different manager.
+ */
 export async function submitPurchaseOrder(tx: Tx, ctx: { orgId: string; userId: string; role: Role }, ref: string): Promise<PoDetail> {
+  if (ctx.role !== "admin") throw new InventoryRejected("Forbidden: only a manager places purchase orders. Staff can say what is low; they cannot submit an order.");
   const po = await getPurchaseOrder(tx, ctx.orgId, ref);
   if (!po) throw notFound(ref);
-  if (ctx.role !== "admin" && po.created_by !== ctx.userId) throw new InventoryRejected(`${ref} was raised by someone else. Only its author or a manager can submit it.`);
   if (po.status !== "draft") throw wrongState(po, "submitted");
   const done = await tx.rows(PO_SQL.submit, [ctx.orgId, ref]);
   if (!done.length) throw wrongState((await getPurchaseOrder(tx, ctx.orgId, ref))!, "submitted");
+  const submitted = (await getPurchaseOrder(tx, ctx.orgId, ref))!;
+  const limit = await approvalLimit(tx, ctx.orgId);
+  if (limit > 0 && submitted.total < limit) {
+    await tx.rows(PO_SQL.approve, [ctx.orgId, ref, ctx.userId]);
+  }
   return toDetail((await getPurchaseOrder(tx, ctx.orgId, ref))!);
 }
 
 /**
- * A manager can approve any submitted order. Someone else (staff) can approve
- * only the order they raised themselves, and only when its total is below the
- * company's approval limit (company_settings). A limit of 0, or no settings at
- * all, means a manager approves every order.
+ * A different manager approves an order that is waiting (at or above the
+ * approval limit). The person who raised it cannot approve it. An order under
+ * the limit was approved when it was submitted, so this is refused.
  */
 export async function approvePurchaseOrder(tx: Tx, ctx: { orgId: string; userId: string; role: Role }, ref: string): Promise<PoDetail> {
+  if (ctx.role !== "admin") throw new InventoryRejected("Forbidden: only a manager can approve a purchase order. Ask a manager in your company.");
   const po = await getPurchaseOrder(tx, ctx.orgId, ref);
   if (!po) throw notFound(ref);
   if (po.status !== "submitted") throw wrongState(po, "approved");
-  if (ctx.role !== "admin") {
-    const [settings] = await tx.rows<{ approval_limit: number }>(PO_SQL.settings, [ctx.orgId]);
-    const limit = settings?.approval_limit ?? 0;
-    if (po.created_by !== ctx.userId || !(po.total < limit)) {
-      throw new InventoryRejected(
-        limit > 0
-          ? `Forbidden: ${ref} totals ${po.total.toLocaleString("en-US")}, and staff can approve only their own orders below ${limit.toLocaleString("en-US")}. Ask a manager to approve it.`
-          : `Forbidden: in your company a manager approves every purchase order. Ask a manager to approve ${ref}.`,
-      );
-    }
+  const limit = await approvalLimit(tx, ctx.orgId);
+  if (limit > 0 && po.total < limit) {
+    throw new InventoryRejected(`${ref} is under the approval limit of ${limit.toLocaleString("en-US")}, so submitting it approves it. It should not be waiting.`);
+  }
+  if (po.created_by === ctx.userId) {
+    throw new InventoryRejected(`Forbidden: you raised ${ref}. A different manager has to approve it, because its total is at or above the approval limit.`);
   }
   const done = await tx.rows(PO_SQL.approve, [ctx.orgId, ref, ctx.userId]);
   if (!done.length) throw wrongState((await getPurchaseOrder(tx, ctx.orgId, ref))!, "approved");

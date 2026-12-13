@@ -8,7 +8,7 @@
  *   npm run evals -- --only 4,10       only these prompt ids
  *
  * Part 1, CHOICE ONLY. Reads the real tool definitions from the deployed
- * server's tools/list, sends each of the 30 prompts in evals/prompts.json to
+ * server's tools/list, sends each of the 25 prompts in evals/prompts.json to
  * the Claude API with those definitions, and checks which tool and arguments
  * the model picks first. Nothing runs on the server.
  *
@@ -24,11 +24,10 @@
  * Costs a little per run: the script prints the tokens used.
  * Writes evals/results/automated-<date>.md and .json.
  *
- *   npm run evals -- --gate          step 20: exit 1 below evals/gate.json
+ *   npm run evals -- --gate          exit 1 below evals/gate.json
  *
- * The 20 dashboard prompts and their expected widgets are in
- * evals/dashboard-prompts.json. Run those by hand in all three clients and
- * record whether the widgets render in evals/dashboard-manual-pass.md.
+ * Widgets are checked by hand in evals/manual-pass.md. That file stays blank
+ * until the pass is done in each client.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -95,7 +94,7 @@ async function listTools(): Promise<Array<{ name: string; description?: string; 
 }
 
 const system = (who: EvalPrompt["who"]) =>
-  `You are the assistant in a chat app. Stockroom's sales tools are connected for the user, a ${who === "manager" ? "sales manager (company admin)" : "sales staff member"} at a small distributor in Pakistan. Today is ${new Date().toISOString().slice(0, 10)}. Use the tools to answer; don't ask the user to confirm before calling a tool unless the tool itself asks.`;
+  `You are the assistant in a chat app. Stockroom Inventory's tools are connected for the user, a ${who === "manager" ? "shop manager (company admin)" : "shop staff member"} at a small general store in Pakistan. Today is ${new Date().toISOString().slice(0, 10)}. Use the tools to answer; don't ask the user to confirm before calling a tool unless the tool itself asks.`;
 
 /** Does what the model sent contain what we expect? Strings match case-insensitively; "*" means "present". */
 function argsMatch(expected: Record<string, unknown>, got: Record<string, unknown>): string | null {

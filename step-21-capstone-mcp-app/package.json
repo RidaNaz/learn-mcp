@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build:widgets": "node scripts/build-widgets.ts",
-    "build": "npm run build:widgets",
+    "build:skills": "node scripts/build-skills.ts",
+    "build": "npm run build:widgets && npm run build:skills",
     "predev": "npm run build",
     "dev": "cf dev",
     "deploy": "cf deploy",

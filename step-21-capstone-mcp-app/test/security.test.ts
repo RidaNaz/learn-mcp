@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fetchClientMetadataResource, isAllowedMetadataUrl } from "../src/cimd-fetch";
+import { errorSummary } from "../src/log";
 import { hashPassword, verifyPassword } from "../src/password";
 
 describe("password hashing (PBKDF2 via WebCrypto)", () => {
@@ -18,6 +19,17 @@ describe("password hashing (PBKDF2 via WebCrypto)", () => {
     for (const hash of ["", "plain-text", "scrypt$1$aa$bb", "pbkdf2-sha256$999999999$aa$bb"]) {
       expect(await verifyPassword({ hash, password: "x" })).toBe(false);
     }
+  });
+});
+
+describe("logged errors hide secrets", () => {
+  it("masks emails, tokens, connection passwords and long secrets, and stays short", () => {
+    const summary = errorSummary(new Error("connect postgres://neondb_owner:s3cret@ep.example/neondb failed for sana@example.test bearer eyJhbGciOi.eyJzdWIi.sig and npg_live_key"));
+    expect(summary).not.toContain("s3cret");
+    expect(summary).not.toContain("sana@example.test");
+    expect(summary).not.toContain("eyJhbGciOi");
+    expect(summary).not.toContain("npg_live_key");
+    expect(summary.length).toBeLessThanOrEqual(200);
   });
 });
 

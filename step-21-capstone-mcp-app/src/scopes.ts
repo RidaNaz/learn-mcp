@@ -47,17 +47,25 @@ export const TOOL_SCOPES: Record<string, Scope> = {
   get_inventory_overview: SCOPES.read,
   get_purchase_order: SCOPES.read,
   list_purchase_orders: SCOPES.read,
+  get_order_draft: SCOPES.read,
+  export_inventory: SCOPES.read,
+  get_order_follow_up: SCOPES.read,
+  get_company_playbook: SCOPES.read,
   list_my_companies: SCOPES.read,
   get_company_settings: SCOPES.read,
 
   record_stock_movement: SCOPES.write,
   create_purchase_order: SCOPES.write,
   submit_purchase_order: SCOPES.write,
-  // Staff may approve their own small orders; the limit is checked in inventory.ts.
+  update_order_draft: SCOPES.write,
+  save_draft_as_order: SCOPES.write,
+  discard_order_draft: SCOPES.write,
+  // The role check (a different manager, at or above the limit) is in inventory.ts.
   approve_purchase_order: SCOPES.write,
   receive_delivery: SCOPES.write,
 
   cancel_purchase_order: SCOPES.admin,
+  update_company_playbook: SCOPES.admin,
   list_company_members: SCOPES.admin,
   update_company_settings: SCOPES.admin,
   invite_member: SCOPES.admin,

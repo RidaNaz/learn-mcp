@@ -71,6 +71,34 @@ const PROBES: Record<string, () => Promise<void>> = {
   approve_purchase_order: async () => notFound(await call(acmeAdmin, "approve_purchase_order", { ref: boltRef })),
   receive_delivery: async () => notFound(await call(acmeAdmin, "receive_delivery", { ref: boltRef })),
   cancel_purchase_order: async () => notFound(await call(acmeAdmin, "cancel_purchase_order", { ref: boltRef })),
+  get_order_draft: async () => noBolt((await call(acmeAdmin, "get_order_draft", {})).structuredContent),
+  update_order_draft: async () => {
+    const r = await call(acmeAdmin, "update_order_draft", { lines: [{ sku: "RICE-5K", quantity: 2 }], notes: "ACME-DRAFT-ONLY" });
+    expect(r.isError, text(r)).toBeFalsy();
+    noBolt((await call(boltAdmin, "get_order_draft", {})).structuredContent);
+    expect(JSON.stringify((await call(boltAdmin, "get_order_draft", {})).structuredContent)).not.toContain("ACME-DRAFT-ONLY");
+  },
+  save_draft_as_order: async () => {
+    const r = await call(acmeAdmin, "save_draft_as_order", {});
+    expect(r.isError, text(r)).toBeFalsy();
+    noBolt(r.structuredContent);
+    expect(await boltCan(data<{ order: { ref: string } }>(r).order.ref)).toBe(false);
+  },
+  discard_order_draft: async () => {
+    await call(acmeAdmin, "update_order_draft", { lines: [{ sku: "OIL-1L", quantity: 1 }] });
+    const r = await call(acmeAdmin, "discard_order_draft", {});
+    expect(r.isError, text(r)).toBeFalsy();
+    expect(JSON.stringify((await call(boltAdmin, "get_order_draft", {})).structuredContent)).not.toContain("ACME-DRAFT-ONLY");
+  },
+  export_inventory: async () => noBolt((await call(acmeAdmin, "export_inventory", {})).structuredContent),
+  get_order_follow_up: async () => notFound(await call(acmeAdmin, "get_order_follow_up", { ref: boltRef })),
+  get_company_playbook: async () => noBolt((await call(acmeAdmin, "get_company_playbook", {})).structuredContent),
+  update_company_playbook: async () => {
+    const r = await call(acmeAdmin, "update_company_playbook", { reorder_rules: ["Reorder rice when the shelf looks thin"] });
+    expect(r.isError, text(r)).toBeFalsy();
+    const bolts = await owner().query(`SELECT count(*)::int AS n FROM public.company_playbook WHERE org_id = $1`, [bolt.orgId]);
+    expect(bolts).toEqual([{ n: 0 }]);
+  },
   record_stock_movement: async () => {
     // The same SKU exists in both companies: Acme's sale must change Acme's stock only.
     const before = await boltStock("RICE-5K");

@@ -11,6 +11,7 @@ export { AUTH_DATABASE, HYPERDRIVE_CONFIGS, WORKER_NAME };
 // built, with its own step 21 name.
 const WORKER_EXPORTS = {
 	UserState: exports.durableObject({ storage: "sqlite" }),
+	OrderFollowUp: exports.workflow({ name: "learn-mcp-step-21-order-follow-up" }),
 };
 
 const WORKER_REFERENCE = defineWorker({
@@ -20,6 +21,7 @@ const WORKER_REFERENCE = defineWorker({
 	exports: WORKER_EXPORTS,
 });
 const USER_STATE_WORKER = defineWorker({ name: WORKER_NAME, compatibilityDate: "2026-12-13", entrypoint, exports: { UserState: WORKER_EXPORTS.UserState } });
+const ORDER_FOLLOW_UP_WORKER = defineWorker({ name: WORKER_NAME, compatibilityDate: "2026-12-13", entrypoint, exports: { OrderFollowUp: WORKER_EXPORTS.OrderFollowUp } });
 
 export default defineConfig({
 	accountId: "67f7abb4a223bca8e762421397d5b901",
@@ -43,8 +45,7 @@ export default defineConfig({
 		},
 		env: {
 			BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-21.ridanaaz.workers.dev"),
-			// D1 and KV are step 21's own. The two Hyperdrive ids below are still
-			// step 20's until step 21's own configs are created (phase C).
+			// D1, KV and both Hyperdrive configs are step 21's own.
 			DB: bindings.d1({
 				name: AUTH_DATABASE.name,
 				id: AUTH_DATABASE.id,
@@ -57,6 +58,11 @@ export default defineConfig({
 			}),
 			SETTINGS_CACHE: bindings.kv({
 				id: "d5d51180194d4ad58089a8e2d6432798",
+			}),
+			ORDER_FOLLOW_UP: bindings.workflow({
+				name: "learn-mcp-step-21-order-follow-up",
+				worker: ORDER_FOLLOW_UP_WORKER,
+				exportName: "OrderFollowUp",
 			}),
 			USER_STATE: bindings.durableObject({
 				// Keep this binding: the server uses env.USER_STATE in the existing
