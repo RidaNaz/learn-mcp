@@ -1,6 +1,6 @@
-# Client A — Stockroom Inventory
+# AbdulRehman — Stockroom Inventory
 
-Client A is a classmate playing the owner of a small general store. No name and no contact go in this file.
+AbdulRehman, a PIAIC batchmate, played the owner of a small general store. No contact goes in this file.
 
 Interview: 13 Dec 2026, about 30 minutes. Live app: https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
 
@@ -8,7 +8,7 @@ This is a handover for that shop, not a live offer to a named business.
 
 ## Discovery
 
-Quoted from the interview. These are the classmate's words.
+Quoted from the interview. These are his words.
 
 | Topic | What they said |
 | --- | --- |
@@ -87,7 +87,7 @@ They also named a loss the sheet does not price: "I've paid for things I never g
 
 ## Demo
 
-Live session: 14 Dec 2026. Client A connected as owner (manager), staff, and a second manager on the live MCP in claude.ai, and made the calls themselves. The draft was started and saved in one chat, not overnight.
+Live session: 14 Dec 2026. AbdulRehman connected as owner (manager), staff, and a second manager on the live MCP in claude.ai, and made the calls himself. The draft was started and saved in one chat, not overnight.
 
 Builder check, 13 Dec 2026, on the production Worker (sample shop, PKR, limit 50,000):
 
@@ -96,7 +96,7 @@ Builder check, 13 Dec 2026, on the production Worker (sample shop, PKR, limit 50
 - Partner (a second manager) submitted PO-00006 and PO-00008 (PKR 608,000). Both waited. The raiser still saw an Approve control; the server refused. A different manager must approve.
 - Screens in Claude and ChatGPT: reorder form, purchase-order card, KPI cards. Screenshots are in this folder.
 
-| Question after they try it | Client A's words |
+| Question after they try it | AbdulRehman's words |
 | --- | --- |
 | Did this beat the notebook? | "Yes. The notebook never told me what was low, and this does. It also shows what's already on order, so I don't reorder something that's already coming. The approval rule fixes the day-long wait for my partner's reply, because the order sits in a clear waiting state." |
 | Would staff use it on a phone? | "Likely, for 'what's low?' Staff only need that one read-only view, and the app blocks them from everything else." They used the live MCP in claude.ai. |
@@ -104,9 +104,9 @@ Builder check, 13 Dec 2026, on the production Worker (sample shop, PKR, limit 50
 
 ## Acceptance tests
 
-Five tests in their words. Client A sat the live app on 14 Dec 2026. A promised feature that does not work end to end is a fail, not a note.
+Five tests in his words. AbdulRehman sat the live app on 14 Dec 2026. A promised feature that does not work end to end is a fail, not a note.
 
-| # | In their words | Pass if | Client A | What they did |
+| # | In his words | Pass if | Result | What he did |
 | --- | --- | --- | --- | --- |
 | 1 | "My staff can tell me what's low, but I place the orders." | Staff can see low stock. Staff cannot create or submit a purchase order | **pass** | Staff: `list_low_stock` worked (rice, cola, large boxes). `create_purchase_order`, `update_order_draft`, `approve_purchase_order` and `update_company_settings` were refused: only managers; role is staff |
 | 2 | "I'd love to save it as a draft and come back." | A half-written list survives across messages and can be saved as an order | **pass** (caveat) | Draft of 20 rice and 10 oil, rice changed to 25, saved as PO-00014. Done in one chat, not a real leave-and-return. Unsaved drafts expire after about 24 hours; they asked for several days |

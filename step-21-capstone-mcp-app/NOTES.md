@@ -8,7 +8,7 @@ Staging: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp
 
 ## Design
 
-The client interview is done (13 Dec 2026). Client A is a classmate playing the owner of a small general store. No name and no contact go in this file.
+The client interview is done (13 Dec 2026). AbdulRehman, a PIAIC batchmate, played the owner of a small general store. No contact goes in this file.
 
 ### Product
 Stockroom Inventory is an AI-native inventory and purchasing app for small distributors and retailers. Staff ask Claude or ChatGPT about stock, and the right screen appears in the chat.
@@ -55,7 +55,7 @@ Every list is paginated with a sealed cursor. Errors say what to do next.
 The model picks one screen from the question. `stock-table` is for seeing stock or finding a product (`find_products`, `get_stock_levels`). `reorder-form` is for deciding a reorder (`list_low_stock`): products grouped by supplier, quantities editable, and the button creates a draft only; further pages load in the form. `purchase-order-card` is one order (`create`, `submit`, `approve`, `receive`, `get`), with the next step as a button; cancelling stays in the chat because it needs a typed confirmation. `kpi-cards` is the headlines (`get_inventory_overview`): counts, stock value, orders waiting. A list of orders stays as text. A host without widgets still gets the same answer in words.
 
 ### What the client said
-Quoted from the interview. These are the classmate's words.
+Quoted from the interview. These are AbdulRehman's words.
 
 - Stock today: "a notebook and my memory." The spreadsheet "is never right." If someone asks whether they have 20, "I walk to the shelf and look."
 - What runs out: rice, cooking oil, sugar, cold drinks. They notice "when a customer asks and I have to say no."
@@ -91,7 +91,7 @@ The draft is a Durable Object (`get_order_draft`, `update_order_draft`, `save_dr
 - Directory listing: this is built for this shop, not listed for strangers to find.
 
 ### Sample companies for tests and screenshots
-Two fictional companies with different stock, suppliers and users (one manager and one staff each), so the same question gives different answers. Their data is made up. The committed screenshots so far are all one shop (Rida Naz's grocery company). The second-company shot is still owed.
+Two fictional companies with different stock, so the same question gives different answers. Rida Naz's grocery is company one (Hurriya is staff; Minahil is also a manager there). Company two is Minahil's own shop: hardware (drill, paint, screws), not groceries. Same question, different list: `claude-reorder.png` vs `claude-other-company.png`.
 
 ## Deploy
 
@@ -119,7 +119,7 @@ Notes from that pass: a Neon purchase order in status `draft` and the Durable Ob
 
 **Automated connector run (`npm run evals`)** is not done. It needs an API key. The connector run does not show widgets; the Widget column is the manual pass.
 
-Client A also sat five acceptance tests on the live MCP in claude.ai on 14 Dec 2026. All five pass. Their words and the caveats they asked to polish first are in `CLIENT.md`.
+AbdulRehman also sat five acceptance tests on the live MCP in claude.ai on 14 Dec 2026. All five pass. His words and the caveats he asked to polish first are in `CLIENT.md`.
 
 ## Handover
 
@@ -206,7 +206,11 @@ Evals: `npm run evals:login` then `npm run evals` (needs an API key; not run yet
 
 ## Tests
 
-Targeted runs while building (not the one full suite). Files in `test/`:
+**168 passed, 0 failed, 12 files**, `npx vitest run` alone on 14 Dec 2026, 203.74s, against the `step-21-dev` databases. The same **168/168 in 12 files** on throwaway Neon branches `step-21-fresh` (shared: parent `main`, then migrations 0001–0006; enterprise: parent `step-21-dev`, already on 0001–0006), 362s. Tests seed their own companies. Miniflare logs `instance.already_exists` when a follow-up is started twice with the same id; `startFollowUp` ignores that and the tests still pass.
+
+Fresh-clone on committed HEAD `6f29407`: `npm ci && npm run build:widgets && npm run typecheck` passed.
+
+Live, 14 Dec 2026: production and staging `POST /mcp` 401, OAuth protected-resource 200, `/sign-in` 200.
 
 | File | `it(` count | What it covers |
 | --- | --- | --- |
@@ -219,8 +223,6 @@ Targeted runs while building (not the one full suite). Files in `test/`:
 | `security.test.ts` | 6 | threat-model tests named in `SECURITY.md` |
 | others (`auth`, `company`, `router`, `tenant`, `observability`) | 55 | sign-in, settings, routing, tenant helper, logs |
 
-The **full `npx vitest run` alone** with the dev databases connected, and the same suite against a throwaway Neon branch, are still phase K. Do not treat the table above as a Board pass count.
-
 ## Client testing
 
 Rida typed every prompt. Claude did not drive the clients. All shots below are the same shop (Rida Naz's grocery company) unless a later file says otherwise.
@@ -231,15 +233,15 @@ Rida typed every prompt. Claude did not drive the clients. All shots below are t
 | `claude-reorder.png` | claude.ai | same shop | low-stock / reorder | `reorder-form`: 4 low (rice, oil, cola, large cartons), grouped by Al-Noor, Sunrise, Karachi Packaging |
 | `claude-approved.png` | claude.ai | a different manager, same shop | "approve PO-00006" | `purchase-order-card`: PO-00006 approved, awaiting delivery; raiser cannot approve their own |
 | `claude-desktop.png` | Claude Desktop | manager, same shop | "How is the shop doing?" | `kpi-cards`: 12 products, 3 low, 0 out of stock, stock value PKR 1,139,020; 2 waiting, 7 on order |
+| `claude-refused.png` | claude.ai | Hurriya, staff in Rida Naz's grocery | "Create a purchase order for 40 bags of Basmati rice 5 kg (RICE-5K) from Al-Noor Foods." | Server refused twice: role is staff, only managers place orders |
+| `claude-other-company.png` | claude.ai | Minahil, her own company | "what is low?" | `reorder-form`: 3 low, hardware not groceries — cordless drill (DRILL-13), white emulsion paint (PAINT-W4), wood screws (SCREW-50); Faisal Tools, Indus Paints, Bolt & Nut Works |
 | `chatgpt.png` | ChatGPT | manager, same shop | "submit the draft PO-00008" | `purchase-order-card`: PO-00008 rice + oil, PKR 608,000, waiting for approval |
 | `chatgpt-reorder.png` | ChatGPT | same shop | "what is low in inventory?" | `reorder-form`: same 4 low products |
 | `chatgpt-overview.png` | ChatGPT | same shop | "how is the shop doing?" | `kpi-cards` (12 products, 4 low, PKR 1,110,170) with `reorder-form` below |
 
-Screens from intent: Claude has reorder-form, purchase-order-card and kpi-cards (the KPI shot is Desktop). ChatGPT has those three. `stock-table` was used in the 25-prompt eval and is not in a screenshot file.
+Screens from intent: Claude has reorder-form, purchase-order-card and kpi-cards (the KPI shot is Desktop). ChatGPT has those three. `stock-table` was used in the 25-prompt eval and is not in a screenshot file. Same "what is low?" in two companies: grocery rice/oil/cola vs hardware drill/paint/screws. Staff refusal is `claude-refused.png`. Screenshot set for phase J is complete.
 
-**Still to add (Rida, by hand):** a real refusal in the picture (staff placing an order, or the raiser approving their own over-limit order — the Approve button alone is not a refusal); the same "what is low?" from the **other** sample company, a different list. Do not add more reorder or PO-card shots of this shop.
-
-What the live clients showed, from `CLIENT.md`: Client A passed all five acceptance tests. They would not refuse at 2,000 PKR/month. Polish they asked for first (not failed tests): draft TTL of several days; "N rice still owed" in words; no raw JSON on follow-up; export with line details. They asked to clean demo rows (PO-00014, PO-00012 oil, duplicate drafts) before a recorded demo.
+What the live clients showed, from `CLIENT.md`: AbdulRehman passed all five acceptance tests. He would not refuse at 2,000 PKR/month. Polish they asked for first (not failed tests): draft TTL of several days; "N rice still owed" in words; no raw JSON on follow-up; export with line details. They asked to clean demo rows (PO-00014, PO-00012 oil, duplicate drafts) before a recorded demo.
 
 ## Carry-forward
 
@@ -259,16 +261,14 @@ Present in this step's code and tests, unless a gap is named:
 
 ## Known gaps (honest)
 
-- Automated eval not run.
-- Full vitest suite not yet run alone; throwaway-branch run not done.
-- Two evidence shots still owed: a refusal, and the other sample company.
+- Automated eval not run (needs an API key). Manual 25/25 is done.
 - Demo video and project defence not recorded.
 - Client polish not built: draft TTL still 24 hours; owed remainder is not a spoken "N still owed"; follow-up text can look like JSON; export has no line details.
 - `ARCHITECTURE.md`'s one-picture tree still names leftover sales files; the A1–A5 checks are what CI runs.
 
 ## Who did what
 
-Claude built the Worker, tools, screens, extras, tests, threat model, eval set, architecture diagram, price arithmetic, setup steps and the factual parts of this file. Rida ran the client interview, sat Client A on the live app (five tests pass), filled the 25/25 manual eval in three clients, and took the screenshots. The extras, the 50,000 PKR rule, and staff not placing orders are her decisions from those answers. The sections below were drafted in her earlier NOTES voice from this step's facts, at her ask, for her to review before she tags.
+Claude built the Worker, tools, screens, extras, tests, threat model, eval set, architecture diagram, price arithmetic, setup steps and the factual parts of this file. Rida ran the client interview, had AbdulRehman sit the live app (five tests pass), filled the 25/25 manual eval in three clients, and took the screenshots. The extras, the 50,000 PKR rule, and staff not placing orders are her decisions from those answers. The sections below were drafted in her earlier NOTES voice from this step's facts, at her ask, for her to review before she tags.
 
 ## What I built
 
@@ -279,7 +279,7 @@ Stockroom Inventory for one small general store. Staff ask Claude or ChatGPT wha
 - **Export.** `export_inventory` is read-only for this company's stock and open orders, because they would refuse the product if the data was locked in.
 - **The 50,000 PKR rule.** Under that, submitting approves. At or above it, a different manager must approve. The person who raised the order cannot.
 
-Client A sat five acceptance tests on the live MCP in claude.ai. All five pass. The polish they asked for first (draft lasting several days, "N still owed" in words, no raw JSON, a richer export) is listed in `CLIENT.md`. It is not built yet.
+AbdulRehman sat five acceptance tests on the live MCP in claude.ai. All five pass. The polish he asked for first (draft lasting several days, "N still owed" in words, no raw JSON, a richer export) is listed in `CLIENT.md`. It is not built yet.
 
 ## Choices and why
 
@@ -294,7 +294,7 @@ Client A sat five acceptance tests on the live MCP in claude.ai. All five pass. 
 
 Required reading: [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it.
 
-The first service I would sell is not the MCP server. I would sell a weekly restock, done, for a small grocery shop like Client A's: name what is low, draft the order, wait for the owner (and the partner if it is at or above 50,000 PKR), and record what arrived, including the remainder. The accepted result is one completed weekly restock — the owner confirmed the list, the order is saved, and any partial delivery still shows what is owed. I would charge **500 PKR per accepted restock**. Four of those in a month is 2,000 PKR, which sits in the 1,500–3,000 they said they would pay if stockouts stop. They still approve the money; I still answer for the setup and for a restock that was recorded wrong.
+The first service I would sell is not the MCP server. I would sell a weekly restock, done, for a small grocery shop like AbdulRehman's: name what is low, draft the order, wait for the owner (and the partner if it is at or above 50,000 PKR), and record what arrived, including the remainder. The accepted result is one completed weekly restock — the owner confirmed the list, the order is saved, and any partial delivery still shows what is owed. I would charge **500 PKR per accepted restock**. Four of those in a month is 2,000 PKR, which sits in the 1,500–3,000 they said they would pay if stockouts stop. They still approve the money; I still answer for the setup and for a restock that was recorded wrong.
 
 ## Practice
 
@@ -307,5 +307,5 @@ Up to ten minutes: it works, one tool end to end, one tenant-isolation decision,
 ## Reflection
 
 - **What I learned:** the capstone is not "add every extra." Each extra has to come from something the client said, with a cost and a fallback, and staff vs manager has to be a server refusal, not a sentence in the tool description.
-- **What was hard and how I got past it:** the evals used fixture SKUs that this grocery shop does not have, and the model mixed the Durable Object list with a Neon draft. I rewrote the prompts for COLA-1L and OIL-5L, told it to use the unsaved list, and Client A then sat the five tests on the live MCP in claude.ai.
+- **What was hard and how I got past it:** the evals used fixture SKUs that this grocery shop does not have, and the model mixed the Durable Object list with a Neon draft. I rewrote the prompts for COLA-1L and OIL-5L, told it to use the unsaved list, and AbdulRehman then sat the five tests on the live MCP in claude.ai.
 - **What I will learn next on my own:** how to run the evals through the Claude API MCP connector (an API key, then `npm run evals`), and how to make the owed remainder a plain sentence so a manager does not have to compare Qty with Received.

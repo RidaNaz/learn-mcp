@@ -65,6 +65,6 @@ export default defineConfig(async () => {
     ],
     // pg is CommonJS with relative require()s; bundle it for the Workers runtime
     // (Cloudflare known issue "module resolution"). The Cloudflare Vite plugin bundles this for deploy.
-    test: { deps: { optimizer: { ssr: { enabled: true, include: ["pg"], rolldownOptions: { external: [...builtinModules, /^node:/, "pg-native"] } } } }, setupFiles: ["./test/apply-migrations.ts"], testTimeout: 30_000, hookTimeout: 60_000 },
+    test: { dir: "test", deps: { optimizer: { ssr: { enabled: true, include: ["pg"], rolldownOptions: { external: [...builtinModules, /^node:/, "pg-native"] } } } }, setupFiles: ["./test/apply-migrations.ts"], testTimeout: 30_000, hookTimeout: 60_000 },
   };
 });
