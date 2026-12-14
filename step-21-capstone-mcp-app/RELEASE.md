@@ -18,7 +18,7 @@ Staging and production must not share a Worker, a D1 database, a KV namespace, a
 - [x] Staging is its own Worker, D1 (`learn-mcp-step-21-staging-auth`), KV (`learn-mcp-step-21-staging-settings`), Hyperdrive (`f92b55c90a1f427b81ca52655310b718` and `a529fe846dcc4aa3a491019096ee03c6`), Workflow and rate-limit namespace `2102`. Two graded step-18 staging Hyperdrive configs were deleted to stay on the account's 10-config limit.
 - [x] Staging Neon branches `step-21-staging` are on 0001–0006. Production is already on 0001–0006 (shared branch `step-21` and enterprise branch `step-21-live`). Dev stays on `step-21-dev`. A code rollback does not undo a migration.
 - [ ] `npm run typecheck`, `bash scripts/check-architecture.sh`, and the test suite, from this folder.
-- [ ] The manual eval pass in `evals/manual-pass.md` is filled in for claude.ai, Claude Desktop and ChatGPT. A blank cell is not a pass.
+- [x] The manual eval pass in `evals/manual-pass.md` is filled in for claude.ai, Claude Desktop and ChatGPT (25/25, 14 Dec 2026). A blank cell is not a pass.
 
 ## Rollback
 
