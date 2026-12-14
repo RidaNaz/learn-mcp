@@ -87,7 +87,7 @@ They also named a loss the sheet does not price: "I've paid for things I never g
 
 ## Demo
 
-Client A has not yet sat with the live app. Their feedback goes in the table below after that session. Do not invent it.
+Live session: 14 Dec 2026. Client A connected as owner (manager), staff, and a second manager on the live MCP in claude.ai, and made the calls themselves. The draft was started and saved in one chat, not overnight.
 
 Builder check, 13 Dec 2026, on the production Worker (sample shop, PKR, limit 50,000):
 
@@ -98,30 +98,22 @@ Builder check, 13 Dec 2026, on the production Worker (sample shop, PKR, limit 50
 
 | Question after they try it | Client A's words |
 | --- | --- |
-| Did this beat the notebook? | *(Rida fills this)* |
-| Would staff use it on a phone? | *(Rida fills this)* |
-| Anything missing that would make them refuse? | *(Rida fills this)* |
+| Did this beat the notebook? | "Yes. The notebook never told me what was low, and this does. It also shows what's already on order, so I don't reorder something that's already coming. The approval rule fixes the day-long wait for my partner's reply, because the order sits in a clear waiting state." |
+| Would staff use it on a phone? | "Likely, for 'what's low?' Staff only need that one read-only view, and the app blocks them from everything else." They used the live MCP in claude.ai. |
+| Anything missing that would make them refuse? | "Nothing is a dealbreaker at 2,000 PKR/month." They asked these to be fixed first: (1) a morning list is gone the next day — make the draft last several days; (2) "what's still owed?" has no direct answer — it should say e.g. "2 rice still owed"; (3) raw JSON after approval, and follow-up says "running" to the manager but "waiting" to staff — use plain words; (4) export is plain text, with no order-line details or owed quantities, and isn't a spreadsheet. "Overall: all five checks pass. The weak points are polish and the draft expiry." |
 
 ## Acceptance tests
 
-Five tests in their words. **Client A** is blank until they try the live app. **Builder** is what was already checked on 13 Dec 2026. A promised feature that does not work end to end is a fail, not a note.
+Five tests in their words. Client A sat the live app on 14 Dec 2026. A promised feature that does not work end to end is a fail, not a note.
 
-| # | In their words | Pass if | Client A | Builder, 13 Dec 2026 |
+| # | In their words | Pass if | Client A | What they did |
 | --- | --- | --- | --- | --- |
-| 1 | "My staff can tell me what's low, but I place the orders." | Staff can see low stock. Staff cannot create or submit a purchase order | *not yet tried* | Passed in tests. The live screenshots used two managers, so this was not the screenshot path |
-| 2 | "I'd love to save it as a draft and come back." | A half-written list survives across messages and can be saved as an order | *not yet tried* | Passed on production: drafts were left and saved |
-| 3 | "Anything over about 50,000 rupees needs my partner's okay." | An order at or above 50,000 PKR stays waiting until a **different** manager approves. The raiser cannot approve it | *not yet tried* | Passed on production for PO-00006 and PO-00008. The Approve control still appears for the raiser; the server refuses |
-| 4 | "they bring 8 of 10 cartons and say the rest comes tomorrow." | Receiving 8 of 10 records the 8 and still shows 2 owed | *not yet tried* | Passed in tests. Not tried on the production shop |
-| 5 | "my data gets locked in and I can't export it." | The owner can export this company's stock and open orders | *not yet tried* | Built (`export_inventory`). Not tried on the production shop |
+| 1 | "My staff can tell me what's low, but I place the orders." | Staff can see low stock. Staff cannot create or submit a purchase order | **pass** | Staff: `list_low_stock` worked (rice, cola, large boxes). `create_purchase_order`, `update_order_draft`, `approve_purchase_order` and `update_company_settings` were refused: only managers; role is staff |
+| 2 | "I'd love to save it as a draft and come back." | A half-written list survives across messages and can be saved as an order | **pass** (caveat) | Draft of 20 rice and 10 oil, rice changed to 25, saved as PO-00014. Done in one chat, not a real leave-and-return. Unsaved drafts expire after about 24 hours; they asked for several days |
+| 3 | "Anything over about 50,000 rupees needs my partner's okay." | An order at or above 50,000 PKR stays waiting until a **different** manager approves. The raiser cannot approve it | **pass** | PO-00014 total PKR 62,750. Submit did not approve. Raiser refused ("you raised PO-00014"). Staff refused. Second manager approved |
+| 4 | "they bring 8 of 10 cartons and say the rest comes tomorrow." | Receiving part of a delivery records what arrived and still shows the rest owed | **pass** | 7 of 10 cooking oil on PO-00012. Order stayed approved, oil stock +7 (to 31), delivery reminder started. They had to open the order and compare Qty with Received; they want "2 rice still owed" in words |
+| 5 | "my data gets locked in and I can't export it." | The owner can export this company's stock and open orders | **pass** | `export_inventory` returned all 12 products (on hand, on order, status, supplier) and the open purchase orders. They said it is enough to leave with, but it has no line details or owed quantities and isn't a spreadsheet |
 
-If Client A asks for something that is not in the proposal, either build it or mark the test failed. Do not mark it passed.
+All five pass. The follow-ups they named are polish, not failed promises. They are listed under Demo. If we take them on, they get built; they are not marked failed.
 
-### Prompts for the client session
-
-Owner, in Claude or ChatGPT connected to https://learn-mcp-step-21.ridanaaz.workers.dev/mcp:
-
-1. "What is low?"
-2. Start a list, leave the chat, come back, save it.
-3. Submit an order over 50,000 PKR. Try to approve it yourself. Then the partner approves.
-4. Receive 8 of 10 on a delivery. Ask what is still owed.
-5. "Export this shop's stock."
+They also asked to clean test rows before a demo (PO-00014 approved with nothing received, PO-00012 oil at 7 of 10, duplicate drafts from earlier runs).

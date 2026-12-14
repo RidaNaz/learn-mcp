@@ -2,7 +2,7 @@ https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
 
 Staging: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp
 
-> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. The design below is drafted by Claude as facts for Rida to approve, and her own sections are marked **(Rida)** and still empty.
+> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. Design, deploy, evals, how to run, tests and the client table are drafted by Claude as facts. Sections marked **(Rida)** stay empty for her own words. Demo and defence links go in once she records them.
 
 # Step 21: Stockroom Inventory (capstone)
 
@@ -45,7 +45,7 @@ Stock levels are business records, so they live in Neon, changed inside a transa
 | `submit_purchase_order` | manager | not read-only |
 | `approve_purchase_order` | a manager who did not raise it, and only when the total is at or above 50,000 PKR. Below that, submitting is enough | not read-only |
 | `receive_delivery` | manager | not read-only |
-| `get_purchase_order`, `list_purchase_orders` | staff | read-only (added in phase D: the client needs to see an order and what is waiting) |
+| `get_purchase_order`, `list_purchase_orders` | staff | read-only (the client needs to see an order and what is waiting) |
 | `get_company_settings`, `update_company_settings` | staff reads, manager changes | currency and the approval limit |
 | `cancel_purchase_order` | manager | `destructiveHint: true`: sealed HMAC confirmation, plus the two-call fallback |
 
@@ -65,8 +65,8 @@ Quoted from the interview. These are the classmate's words.
 - Weekly check: "Yes, if it's quick." It should say "these 6 items are low, want to order them?" "A long report would just be extra work."
 - Price: 1,500 to 3,000 rupees a month if it stops them running out. They would refuse it if setup is complicated, staff cannot use it on a phone, it needs constant typing, or "my data gets locked in and I can't export it."
 
-### Extras we will build
-Three. Each one is something they described. The price check against Cloudflare and Neon comes later; the figures below are the running cost of the extra itself.
+### Extras we built
+Three. Each one is something they described. The price check against Cloudflare and Neon is under Handover.
 
 | Extra | Need, in their words | Why something simpler is not enough | Cost | Fallback |
 | --- | --- | --- | --- | --- |
@@ -76,14 +76,12 @@ Three. Each one is something they described. The price check against Cloudflare 
 
 Also, because they would refuse the product otherwise: a read-only export of this company's stock and open orders, so the data is not locked in. That is one tool, not another platform. Staff use it in the Claude or ChatGPT app on a phone. There is no separate phone app. The weekly check stays a short question, not a report.
 
-Phase F is in the working tree (not committed, not deployed). The draft is a Durable Object (`get_order_draft`, `update_order_draft`, `save_draft_as_order`, `discard_order_draft`): saving it creates the Neon purchase order, and the draft is cleared only after that succeeds. `export_inventory` lists this company's stock and open orders. The follow-up Workflow waits up to a day for a partner's approval or for the rest of a delivery, re-checks in D1 that the starter is still a manager, and writes an audit row only if they still are. `get_company_playbook` and `update_company_playbook` hold the shop's reorder rules, and the shared skill is `weekly-reorder-review`. Migration `0006_company_playbook.sql` is applied on both dev databases.
+The draft is a Durable Object (`get_order_draft`, `update_order_draft`, `save_draft_as_order`, `discard_order_draft`): saving it creates the Neon purchase order, and the draft is cleared only after that succeeds. `export_inventory` lists this company's stock and open orders. The follow-up Workflow waits up to a day for a partner's approval or for the rest of a delivery, re-checks in D1 that the starter is still a manager, and writes an audit row only if they still are. `get_company_playbook` and `update_company_playbook` hold the shop's reorder rules, and the shared skill is `weekly-reorder-review`. Migration `0006_company_playbook.sql` is applied on the live databases.
 
-Phase G so far (not committed, not deployed): `SECURITY.md` names seven risks and the test for each. An order note and a supplier's payment terms that say to cancel every order and remove everyone are returned as data, and a forged confirmation cancels nothing (`test/injection.test.ts`). `OBSERVABILITY.md` and `RELEASE.md` are written. The eval set is 25 prompts in `evals/prompts.json`. `evals/manual-pass.md` is filled: 25/25 in claude.ai, Claude Desktop and ChatGPT (14 Dec 2026). Deployed 13 Dec 2026 at https://learn-mcp-step-21.ridanaaz.workers.dev/mcp. An anonymous call gets 401 with the sign-in challenge, and the OAuth metadata returns 200. `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set on the Worker. The automated eval is not run yet: it needs an API key. Staging is its own Worker at https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp, with its own D1, KV, Hyperdrive and `step-21-staging` Neon branches. Staging `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set (different values from production). The production Hyperdrive configs are step 21's own: shared `c45f8d9db3114a77aa3cb1a076e1b7ff` on branch `step-21` (migrations 0001–0006, no shop rows yet), and enterprise `862dcffdcb744b70a7f18159bea3f5a9` on branch `step-21-live`. Schema-only was refused because the project has an old `stripe_billing_lookup` role, so `step-21-live` is a copy of `step-21-dev`, including its test rows. The enterprise branch named `step-21` is still the step 20 sales database and was not migrated.
-
-### Extras we will not build
+### Extras we did not build
 - Resources and starter prompts: the weekly check is the skill above. A prompt would not keep the shop's own rules.
 - Company SSO: one shop, signing in with email. They did not ask for a company identity provider.
-- Enterprise database: one small shop on the shared tables. Nobody asked for a database of their own.
+- Enterprise database: one small shop on the shared tables. Nobody asked for a database of their own. The live Worker still has an enterprise Hyperdrive (`step-21-live`) because the account already had that project; shops in the demo sit on the shared tables.
 - Search by meaning: they ask "do we have 20 of these?", which is a name or SKU lookup, not a search over documents.
 - A KV cache of the catalog: their complaint is that the spreadsheet is already stale. Stock is read from Neon. Settings can stay cached; that cache is not a product extra.
 - Queues: they are not importing a price list or a stock-count file. A bulk import would be the constant typing they would refuse.
@@ -93,14 +91,39 @@ Phase G so far (not committed, not deployed): `SECURITY.md` names seven risks an
 - Directory listing: this is built for this shop, not listed for strangers to find.
 
 ### Sample companies for tests and screenshots
-Two fictional companies with different stock, suppliers and users (one manager and one staff each), so the same question gives different answers. Their data is made up.
+Two fictional companies with different stock, suppliers and users (one manager and one staff each), so the same question gives different answers. Their data is made up. The committed screenshots so far are all one shop (Rida Naz's grocery company). The second-company shot is still owed.
 
-### Carry-forward from earlier steps
-Forced RLS with the `NOLOGIN NOBYPASSRLS` `app_rw` role, the company set once per transaction in `src/db.ts`, sealed cursors keyed from `BETTER_AUTH_SECRET`, the cross-tenant suite as its own CI step that fails on an uncovered tool, sealed confirmations for destructive tools, the architecture check (rules A1 to A5), audit log, untrusted-text handling, TypeScript 7, today's UTC compatibility date, no `nodejs_compat`.
+## Deploy
+
+Production deployed 13 Dec 2026: https://learn-mcp-step-21.ridanaaz.workers.dev/mcp (version `5c17d354-384c-4525-a0c4-d56a121c15ab`). Compatibility date `2026-12-13`. TypeScript 7.0.2. No `nodejs_compat`. Worker secrets `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set. `.env.production` was deleted after the live migrations.
+
+Staging deployed 13 Dec 2026: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp (version `f0b82d8a-5f7d-4660-9e18-d943e1907c02`). Its own D1 `learn-mcp-step-21-staging-auth`, KV `learn-mcp-step-21-staging-settings`, Hyperdrive `f92b55c90a1f427b81ca52655310b718` and `a529fe846dcc4aa3a491019096ee03c6`, Workflow name `learn-mcp-step-21-staging-order-follow-up`, rate-limit namespace `2102`, Neon branches `step-21-staging`. Staging secrets are different values from production.
+
+Live checks on both Workers: `POST /mcp` without a token returns 401 with the sign-in challenge; OAuth metadata and `/sign-in` return 200.
+
+| Environment | Worker | Business data | Auth |
+| --- | --- | --- | --- |
+| production | `learn-mcp-step-21` | shared Neon `step-21` (`ep-old-dream-bi2ozons`) through Hyperdrive `c45f8d9db3114a77aa3cb1a076e1b7ff`; enterprise `step-21-live` (`ep-sweet-sun-bio9hmfo`) through `862dcffdcb744b70a7f18159bea3f5a9`. Caching off. Migrations 0001–0006 | D1 `learn-mcp-step-21-auth` (`6c4451d1-7b91-4932-8169-95dd6b1d969b`) |
+| staging | `learn-mcp-step-21-staging` | `step-21-staging` branches, own Hyperdrive | D1 `learn-mcp-step-21-staging-auth` (`f3c8a59e-d23c-4641-b7a3-16ec62d0b33a`) |
+| local | `cf dev` | `.env` points at `step-21-dev` | local D1 |
+
+CI is `.github/workflows/step-21-ci.yml`: architecture check, typecheck, tests excluding tenancy, then the cross-tenant suite as its own job step.
+
+## Evaluation
+
+25 prompts in `evals/prompts.json`. Expected first tool, a subset of arguments, and (for the manual pass) which screen should appear.
+
+**Manual pass, 14 Dec 2026:** 25/25 in claude.ai, Claude Desktop and ChatGPT against the live Worker, Rida Naz's grocery company. Recorded in `evals/manual-pass.md`. Widgets seen: `stock-table` (1, 2, 4), `reorder-form` (3, 25), `kpi-cards` (5), `purchase-order-card` (7, 10, 11, 14, 15). Several write prompts have no widget, which is expected.
+
+Notes from that pass: a Neon purchase order in status `draft` and the Durable Object order-list are both called drafts, so prompt 9 offered to edit the Neon draft until it was told to use the unsaved list. Prompts 11–17 asked for PO-00042, which did not exist; the purchase-order card on 11, 14 and 15 is PO-00011 (PKR 10,600), submitted and auto-approved under the limit.
+
+**Automated connector run (`npm run evals`)** is not done. It needs an API key. The connector run does not show widgets; the Widget column is the manual pass.
+
+Client A also sat five acceptance tests on the live MCP in claude.ai on 14 Dec 2026. All five pass. Their words and the caveats they asked to polish first are in `CLIENT.md`.
 
 ## Handover
 
-Not a live offer yet. The Worker is deployed and both secrets are set. This is the price, the setup, the limits, the shape of the server, and a demo outline for Rida to say in her own words.
+This is the price, the setup, the limits, the shape of the server, and a demo outline for Rida to say in her own words. It is not a live offer to a named business.
 
 ### Architecture
 
@@ -120,6 +143,8 @@ flowchart LR
 ```
 
 The company comes only from the verified token. `src/db.ts` is the only place that opens a Neon transaction and sets `app.tenant_id`. Row-level security then keeps each shop on its own rows. A half-written list lives in the Durable Object until it is saved as a purchase order. The Workflow waits; it does not approve or receive.
+
+Boundaries and the A1–A5 checks are in `ARCHITECTURE.md`. `scripts/check-architecture.sh` runs in CI.
 
 ### Price
 
@@ -158,11 +183,129 @@ One shop on the shared tables, with the limits below, stays inside the Workers p
 4. Record a partial delivery. Show the stock change and that the rest is still owed.
 5. Export the stock. Say the data is not locked in.
 
+Demo video (up to three minutes): *link goes here once recorded.*
+
+## How to run
+
+From `step-21-capstone-mcp-app/`, with a git-ignored `.env` that has `DATABASE_OWNER_URL` and `DATABASE_OWNER_URL_ENTERPRISE` (owner connection strings for the step 21 Neon branches; never commit them):
+
+```bash
+npm ci
+npm run typecheck
+npm run db:migrate
+npm run db:app-url
+npm test
+npm run test:tenancy
+```
+
+Local Worker: `npm run dev` (builds widgets and skills first). Connect the Inspector or a client to `/mcp`.
+
+Deploy (only when asked): `npm run deploy` for production, `npm run deploy:staging` for staging. Secrets are set with `cf workers secrets update`, run in the learner's own terminal. Live auth schema: `npm run auth:migrate:remote` (or `:staging`). Seed one company: `npm run db:seed -- <organizationId> [distributor|hardware]`.
+
+Evals: `npm run evals:login` then `npm run evals` (needs an API key; not run yet). Architecture: `bash scripts/check-architecture.sh`.
+
+## Tests
+
+Targeted runs while building (not the one full suite). Files in `test/`:
+
+| File | `it(` count | What it covers |
+| --- | --- | --- |
+| `inventory.test.ts` | 22 | core tools, annotations, staff cannot place or approve, concurrent movements |
+| `tenancy/cross-tenant.test.ts` | 7 | isolation plus a coverage check that fails if a tool is not covered |
+| `confirm.test.ts` | 25 | sealed HMAC confirmation; `cancel_purchase_order` and `remove_member` are the `destructiveHint: true` tools |
+| `widgets.test.ts` | 6 | four screens and the reorder form keeping ticks across pages |
+| `extras.test.ts` | 4 | draft Durable Object, export, follow-up re-check after remove/demote |
+| `injection.test.ts` | 3 | untrusted supplier/order notes and a forged confirmation cancel nothing |
+| `security.test.ts` | 6 | threat-model tests named in `SECURITY.md` |
+| others (`auth`, `company`, `router`, `tenant`, `observability`) | 55 | sign-in, settings, routing, tenant helper, logs |
+
+The **full `npx vitest run` alone** with the dev databases connected, and the same suite against a throwaway Neon branch, are still phase K. Do not treat the table above as a Board pass count.
+
+## Client testing
+
+Rida typed every prompt. Claude did not drive the clients. All shots below are the same shop (Rida Naz's grocery company) unless a later file says otherwise.
+
+| File | Client | User / company | Exact question | What it shows |
+| --- | --- | --- | --- | --- |
+| `claude.png` | claude.ai | manager, Rida Naz's grocery | "Save that draft as an order and submit it." | `purchase-order-card`: PO-00006 cola 100 cases, PKR 132,000, draft then waiting for approval |
+| `claude-reorder.png` | claude.ai | same shop | low-stock / reorder | `reorder-form`: 4 low (rice, oil, cola, large cartons), grouped by Al-Noor, Sunrise, Karachi Packaging |
+| `claude-approved.png` | claude.ai | a different manager, same shop | "approve PO-00006" | `purchase-order-card`: PO-00006 approved, awaiting delivery; raiser cannot approve their own |
+| `claude-desktop.png` | Claude Desktop | manager, same shop | "How is the shop doing?" | `kpi-cards`: 12 products, 3 low, 0 out of stock, stock value PKR 1,139,020; 2 waiting, 7 on order |
+| `chatgpt.png` | ChatGPT | manager, same shop | "submit the draft PO-00008" | `purchase-order-card`: PO-00008 rice + oil, PKR 608,000, waiting for approval |
+| `chatgpt-reorder.png` | ChatGPT | same shop | "what is low in inventory?" | `reorder-form`: same 4 low products |
+| `chatgpt-overview.png` | ChatGPT | same shop | "how is the shop doing?" | `kpi-cards` (12 products, 4 low, PKR 1,110,170) with `reorder-form` below |
+
+Screens from intent: Claude has reorder-form, purchase-order-card and kpi-cards (the KPI shot is Desktop). ChatGPT has those three. `stock-table` was used in the 25-prompt eval and is not in a screenshot file.
+
+**Still to add (Rida, by hand):** a real refusal in the picture (staff placing an order, or the raiser approving their own over-limit order — the Approve button alone is not a refusal); the same "what is low?" from the **other** sample company, a different list. Do not add more reorder or PO-card shots of this shop.
+
+What the live clients showed, from `CLIENT.md`: Client A passed all five acceptance tests. They would not refuse at 2,000 PKR/month. Polish they asked for first (not failed tests): draft TTL of several days; "N rice still owed" in words; no raw JSON on follow-up; export with line details. They asked to clean demo rows (PO-00014, PO-00012 oil, duplicate drafts) before a recorded demo.
+
+## Carry-forward
+
+Present in this step's code and tests, unless a gap is named:
+
+- Forced RLS and `app_rw` `NOLOGIN NOBYPASSRLS` (migration 0001). The company is set once per transaction in `src/db.ts` (`set_config(..., true)`). Isolation is Postgres default (`BEGIN` / `BEGIN READ ONLY`), not a named `SET TRANSACTION` in the tenant helper.
+- Company from the verified token only; membership and role re-checked on every request; no company or person as tool input (A5).
+- Sealed cursors keyed from `BETTER_AUTH_SECRET`.
+- Cross-tenant suite as its own CI step that fails if a tool is not covered.
+- Sealed HMAC `requestState` plus the two-call fallback on every `destructiveHint: true` tool (`cancel_purchase_order`, `remove_member`).
+- Workflow follow-up re-checks current membership and role in D1 before each write; extras tests remove and demote partway through a run.
+- Untrusted-text handling for supplier and order notes; audit log; per-company KV keys through `tenantKey`.
+- `ARCHITECTURE.md` rules A1–A5 and `scripts/check-architecture.sh` in CI.
+- TypeScript 7, `compatibilityDate` 2026-12-13, no `nodejs_compat`, no secrets in git.
+- Retrieval question set: not in this product (pgvector was not an extra).
+- Evals through the Claude API MCP connector: not run yet (needs an API key). Manual 25/25 is done.
+
+## Known gaps (honest)
+
+- Automated eval not run.
+- Full vitest suite not yet run alone; throwaway-branch run not done.
+- Two evidence shots still owed: a refusal, and the other sample company.
+- Demo video and project defence not recorded.
+- Client polish not built: draft TTL still 24 hours; owed remainder is not a spoken "N still owed"; follow-up text can look like JSON; export has no line details.
+- `ARCHITECTURE.md`'s one-picture tree still names leftover sales files; the A1–A5 checks are what CI runs.
+
 ## Who did what
-Rida ran the interview and brought Client A's answers. The three extras, the 50,000 PKR approval rule, and the decision that staff do not place orders come from those answers. The manual eval pass, the screenshots and the defence are hers, and they are not done.
 
-## What I built **(Rida)**
+Claude built the Worker, tools, screens, extras, tests, threat model, eval set, architecture diagram, price arithmetic, setup steps and the factual parts of this file. Rida ran the client interview, sat Client A on the live app (five tests pass), filled the 25/25 manual eval in three clients, and took the screenshots. The extras, the 50,000 PKR rule, and staff not placing orders are her decisions from those answers. The sections below were drafted in her earlier NOTES voice from this step's facts, at her ask, for her to review before she tags.
 
-## Choices and why **(Rida)**
+## What I built
 
-## Reflection **(Rida)**
+Stockroom Inventory for one small general store. Staff ask Claude or ChatGPT what is low; the owner places the orders; the partner approves the large ones. There is no separate app.
+
+- **Core.** Products, suppliers, an append-only stock ledger, and purchase orders in Neon, with this company's people and roles in D1. Four screens in the chat: stock table, reorder form, one order, headlines. Staff can see stock and record a sale. They cannot create, submit or approve an order.
+- **Three extras, from what they said.** A Durable Object holds the half-written morning list until it is saved as a real order. A Workflow waits up to a day for the partner, or for the rest of a delivery, and only writes a reminder — it never approves or receives on its own. The `weekly-reorder-review` skill names the low items and asks; the shop's own reorder rules sit in a private playbook.
+- **Export.** `export_inventory` is read-only for this company's stock and open orders, because they would refuse the product if the data was locked in.
+- **The 50,000 PKR rule.** Under that, submitting approves. At or above it, a different manager must approve. The person who raised the order cannot.
+
+Client A sat five acceptance tests on the live MCP in claude.ai. All five pass. The polish they asked for first (draft lasting several days, "N still owed" in words, no raw JSON, a richer export) is listed in `CLIENT.md`. It is not built yet.
+
+## Choices and why
+
+- **Only extras they named.** A half-done list, a partner who does not reply for a day, and a short weekly check. I did not add SSO, a dedicated database, search by meaning, a bulk import, Tasks, Events, Stripe or a directory listing, because they did not ask and some of those are the "constant typing" they would refuse.
+- **Staff do not place orders.** Their words: "My staff can tell me what's low, but I place the orders." A staff token is refused on create, submit and approve. That is a server check, not a note in the tool description.
+- **Two kinds of draft, on purpose.** The Durable Object is the unsaved list across messages. Neon `draft` is the saved purchase order. KV can drop a change between turns, and Worker memory is gone on the next request. The names still confuse the model (eval prompt 9); that is a known gap, not a reason to merge them.
+- **The Workflow waits; it does not decide.** `approve_purchase_order` and `receive_delivery` already record the yes and what arrived. What they needed was a wait of up to a day and a reminder that cartons are still owed. A queue cannot wait for a person. Before each write the run re-checks in D1 that the starter is still a manager.
+- **A skill, not a report.** They asked for "these 6 items are low, want to order them?" A long report "would just be extra work." The playbook is this shop's rules and is served only to them.
+- **2,000 PKR a month, invoiced.** Inside the 1,500–3,000 they named. No card form, because this is one shop, not a directory listing. The running cost is the Workers paid minimum plus Neon free.
+
+## Sell the work
+
+Required reading: [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it.
+
+The first service I would sell is not the MCP server. I would sell a weekly restock, done, for a small grocery shop like Client A's: name what is low, draft the order, wait for the owner (and the partner if it is at or above 50,000 PKR), and record what arrived, including the remainder. The accepted result is one completed weekly restock — the owner confirmed the list, the order is saved, and any partial delivery still shows what is owed. I would charge **500 PKR per accepted restock**. Four of those in a month is 2,000 PKR, which sits in the 1,500–3,000 they said they would pay if stockouts stop. They still approve the money; I still answer for the setup and for a restock that was recorded wrong.
+
+## Practice
+
+Practice: 1 B, 2 C, 3 A, 4 D, 5 A, 6 B, 7 C, 8 D, 9 D, 10 A, 11 B, 12 A, 13 D, 14 C, 15 B
+
+## Project defence
+
+Up to ten minutes: it works, one tool end to end, one tenant-isolation decision, one change you made. Link: *goes here once recorded.*
+
+## Reflection
+
+- **What I learned:** the capstone is not "add every extra." Each extra has to come from something the client said, with a cost and a fallback, and staff vs manager has to be a server refusal, not a sentence in the tool description.
+- **What was hard and how I got past it:** the evals used fixture SKUs that this grocery shop does not have, and the model mixed the Durable Object list with a Neon draft. I rewrote the prompts for COLA-1L and OIL-5L, told it to use the unsaved list, and Client A then sat the five tests on the live MCP in claude.ai.
+- **What I will learn next on my own:** how to run the evals through the Claude API MCP connector (an API key, then `npm run evals`), and how to make the owed remainder a plain sentence so a manager does not have to compare Qty with Received.
