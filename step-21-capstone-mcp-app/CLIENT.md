@@ -1,6 +1,6 @@
 # AbdulRehman — Stockroom Inventory
 
-AbdulRehman, a PIAIC batchmate, played the owner of a small general store. No contact goes in this file.
+AbdulRehman played the owner of a small general store. No contact goes in this file.
 
 Interview: 13 Dec 2026, about 30 minutes. Live app: https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
 

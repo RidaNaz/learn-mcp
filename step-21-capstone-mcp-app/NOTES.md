@@ -2,13 +2,13 @@ https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
 
 Staging: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp
 
-> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. Design, deploy, evals, how to run, tests and the client table are drafted by Claude as facts. Sections marked **(Rida)** stay empty for her own words. The demo video and project defence are recorded, and their links are below.
+> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. Design, deploy, evals, how to run, tests and the client table are drafted by Claude as facts. What I built, Choices and why, Sell the work and the Reflection were also drafted by Claude, from Rida's interview, decisions and earlier notes, for her to review (see Who did what). The demo video and project defence are recorded, and their links are below.
 
 # Step 21: Stockroom Inventory (capstone)
 
 ## Design
 
-The client interview is done (13 Dec 2026). AbdulRehman, a PIAIC batchmate, played the owner of a small general store. No contact goes in this file.
+The client interview is done (13 Dec 2026). AbdulRehman played the owner of a small general store. No contact goes in this file.
 
 ### Product
 Stockroom Inventory is an AI-native inventory and purchasing app for small distributors and retailers. Staff ask Claude or ChatGPT about stock, and the right screen appears in the chat.
