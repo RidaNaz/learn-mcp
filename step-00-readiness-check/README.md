@@ -4,6 +4,8 @@ Before you build anything, check that you have the seven skills every later step
 
 > 🏬 **Stockroom's ask:** Stockroom, the client you work for in this bootcamp (see [Your client: Stockroom](../README.md#your-client-stockroom)), gives every new engineer a day to set up and prove they can work in its repo before handing over the first ticket. This step is that day.
 
+> 🎓 **In a class?** This step is part of **class 1 of 15**, with step 01. Open the [class 1 workspace](../docs/classes/class-01.md) for the day's plan and prompts. In class: instructions 1 and 2 (set up, and the two skills). At home: the seven checks, instructions 3 to 5. Studying on your own, or in the hackathon? Follow the step as written and submit once at the end ([semester edition](../docs/semester-edition.md)).
+
 ## How it works
 
 You don't need to be fluent in any of these skills. Claude writes most of the code. You need to **read** what it writes, **check** it, and **notice** when something is wrong.
@@ -211,18 +213,17 @@ Locally from `.dev.vars` (ignored by git; commit `.dev.vars.example` with placeh
 
 ### 7. Working with Claude in a Claude project
 
-**You're ready if you can** set up a Claude project with your local folder and your GitHub fork, brief its main-chat coordinator to start a focused thread (or use the Step 00 stand-in if the redesigned coordinator has not reached your account), read a plan before approving it, approve or refuse a permission request, keep Claude from committing, and use a skill.
+**You're ready if you can** set up a Claude project with your local folder and your GitHub fork, start a thread in it, read a plan before approving it, approve or refuse a permission request, keep Claude from committing, and use a skill.
 
 **Test.** Build instruction 2 below. You pass if:
 
 - your project has your local `learn-mcp` folder, your GitHub fork, and instructions that tell Claude never to commit or push;
-- you brief the main-chat coordinator to start a focused thread for this check; if the redesigned coordinator is not available, you use an existing project thread or the Code tab stand-in;
-- in the work thread, Claude proposes a plan before acting, and you approve or refuse each command it asks to run;
+- in a new thread, Claude proposes a plan before acting, and you approve or refuse each command it asks to run;
 - you start the `build-mcp-server` skill yourself (type `/` in the prompt box and pick it, or ask Claude to use it) and ask which deployment model fits a server that Claude and ChatGPT reach over the internet. It should answer (a remote server over HTTP) without editing any files;
 - you ask Claude which permissions, folders and accounts it can use in this thread, and its answer matches your settings (an instruction is not a permission, so you check what it can really reach; see [How we work](../README.md#how-we-work-local-first-human-in-the-loop), item 6);
 - at the end, GitHub Desktop shows no commit that you didn't make yourself.
 
-If redesigned Projects have not reached your account, use an available Claude project thread yourself and join the waitlist linked from Anthropic's Projects article. If you don't have Projects at all, take the same test in the **Code** tab of Claude Desktop, with your `learn-mcp` folder open and the same "never commit" rule in your first message.
+If projects aren't available on your account yet, take the same test in the **Code** tab of Claude Desktop, with your `learn-mcp` folder open and the same "never commit" rule in your first message.
 
 **If not, study these book sections, then take the test again:**
 
@@ -254,10 +255,10 @@ Your fork of the bootcamp, cloned locally and added, with your GitHub fork, to a
 
 **1. Fork and clone the repo with GitHub Desktop.** Follow [Set up: fork, clone and sync](../README.md#set-up-fork-clone-and-sync) in the main README. That is the first part of check 1 (Git and GitHub).
 
-**2. Check the redesigned Projects rollout and set up your work thread.** If your account has the new project coordinator, follow [How we work](../README.md#how-we-work-local-first-human-in-the-loop), steps 2 and 3: create a project, add your local `learn-mcp` folder and your GitHub fork, write the project instructions (including "never commit or push"), add the bootcamp's skills to your Claude account, and brief the coordinator in the main chat to start a focused Step 00 thread. If the coordinator has not reached you, join the waitlist linked from Anthropic's Projects article and use an available project thread yourself; if Projects aren't available at all, use the **Code** tab of Claude Desktop. In your work thread, paste this prompt. That is check 7 in practice.
+**2. Set up your Claude project and start a thread.** Follow [How we work](../README.md#how-we-work-local-first-human-in-the-loop), steps 2 and 3: create a project, add your local `learn-mcp` folder and your GitHub fork, write the project instructions (including "never commit or push"), and add the bootcamp's skills to your Claude account: install Anthropic's `mcp-server-dev` plugin under **Customize → Plugins**, or upload the skills under **Customize → Skills** (step-by-step in [Built-in skills](../README.md#built-in-skills)). Upload the bootcamp's own two skills the same way, from the zips in [`skills/`](../skills/): **work-checker**, which checks a step before you commit it, and **practice-questions**, which asks you each step's practice questions one at a time ([Your two bootcamp skills](../README.md#your-two-bootcamp-skills)). Then start a thread and paste this prompt. That is check 7 in practice.
 
 ```text
-I'm starting the CCDV-F Bootcamp. Before we change anything, check my setup: run node --version, npm --version, git --version and npx cf --version, and tell me if any of them is missing, or if Node.js is older than 24.22.1. Then tell me which of the bootcamp's skills (build-mcp-server, build-mcp-app, build-mcpb) you can use here and what each one is for, in one sentence each. Don't edit any files yet, and never commit or push.
+I'm starting the CCDV-F Bootcamp. Before we change anything, check my setup: run node --version, npm --version, git --version and npx cf --version, and tell me if any of them is missing, or if Node.js is older than 24.22.1. Then tell me which of the bootcamp's skills (build-mcp-server, build-mcp-app, build-mcpb, work-checker, practice-questions) you can use here and what each one is for, in one sentence each, and run the self-tests of work-checker and practice-questions. Don't edit any files yet, and never commit or push.
 ```
 
 > 💡 **Tip: keep your computer awake.** When Claude works in your local folder, it works on your computer, so a long run or a scheduled task stops if the computer goes to sleep. In Claude Desktop, open **Settings → Desktop app** and turn on **Keep computer awake**. Two limits: closing a laptop's lid still puts it to sleep, and cloud sessions don't need this setting. For a job that must keep running with the lid closed, use a cloud session on your GitHub fork instead ([How we work](../README.md#how-we-work-local-first-human-in-the-loop), step 5).
@@ -278,6 +279,7 @@ Step 00 isn't graded and needs no screenshots. Before you start Step 01, make su
 
 - [ ] Your fork exists, is cloned with GitHub Desktop, and is added, with your GitHub fork, to a Claude project whose instructions say never to commit or push
 - [ ] `node` (version 24 or later), `npm`, `git` and `npx cf` all print a version
+- [ ] The work-checker and practice-questions skills are on your Claude account, and both self-tests pass
 - [ ] You passed all seven checks, or read the lessons for the ones you didn't and passed them on a second try
 - [ ] **[Reflection](../docs/take-charge-of-your-own-learning.md#after-each-step-reflect):** `NOTES.md` ends with three lines in your own words: what you learned, what was hard and how you got past it, and what you will learn next on your own
 - [ ] `step-00-readiness-check/NOTES.md` is committed in GitHub Desktop and pushed to your fork, with the tag `step-00-done`
