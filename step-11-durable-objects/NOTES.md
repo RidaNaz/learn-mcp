@@ -21,7 +21,6 @@
   - KV `learn-mcp-step-11-settings` (bound as `SETTINGS_CACHE`).
   - Neon branches `step-11` (from `step-10`) and `step-11-dev` (from `step-11`) in both projects.
   - Hyperdrive `learn-mcp-step-11`, as `app_rw` with query caching disabled, pointing at the live shared `step-11` branch.
-  - **Not separate: the enterprise Hyperdrive config.** `HYPERDRIVE_ENTERPRISE` reuses step 10's `learn-mcp-step-10-enterprise` (see Problems hit), so the dedicated company's live data is the enterprise project's `step-10` branch. The enterprise `step-11` branch exists but serves no Worker; it stays because `step-11-dev` (the tests' dedicated database) was made from it.
   - A Durable Object namespace for `UserState` (SQLite-backed), new in this step.
 - **Neon clean-up:** with my OK, every old dev branch was deleted (`step-07-dev`, `step-08-dev` and `step-10-dev` in the shared project; `step-07-dev` to `step-10-dev` in the enterprise one). They formed a chain, so they were deleted youngest first. No live branch was touched. The shared project is now at 9 of 10 branches. Steps 07 to 10 can no longer run their tests locally; their test counts are already recorded in their NOTES and tagged.
 

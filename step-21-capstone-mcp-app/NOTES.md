@@ -2,7 +2,7 @@ https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
 
 Staging: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp
 
-> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. Design, deploy, evals, how to run, tests and the client table are drafted by Claude as facts. Sections marked **(Rida)** stay empty for her own words. Demo and defence links go in once she records them.
+> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. Design, deploy, evals, how to run, tests and the client table are drafted by Claude as facts. Sections marked **(Rida)** stay empty for her own words. The demo video and project defence are recorded, and their links are below.
 
 # Step 21: Stockroom Inventory (capstone)
 
@@ -177,13 +177,15 @@ One shop on the shared tables, with the limits below, stays inside the Workers p
 
 ### Demo, about three minutes
 
-1. As staff: "what is low?" The reorder screen appears. Point out that staff cannot place the order.
-2. As the owner: leave a draft, come back, save it. Submit a small order and show that it is approved because it is under 50,000 PKR.
-3. Submit a large order. Show that the owner cannot approve their own, and that the partner can.
-4. Record a partial delivery. Show the stock change and that the rest is still owed.
-5. Export the stock. Say the data is not locked in.
+Everything below is in Claude, on the live Worker, with the shop's connector already added.
 
-Demo video (up to three minutes): *link goes here once recorded.*
+1. As staff (Hurriya): "What is low and should be reordered?" The reorder screen appears. Asking to create a purchase order is refused, because only managers place orders.
+2. As the owner: start an unsaved order list, change it, save it as a purchase order. Then a small order (5 of COLA-1L, about PKR 6,600) is submitted and approved at once, because it is under 50,000 PKR.
+3. A large order (100 of COLA-1L, PKR 132,000) is submitted and waits. The owner cannot approve their own order (refused). The second manager approves it.
+4. 40 of COLA-1L arrive on that order. Stock goes up by 40, and the order stays open with the rest still owed.
+5. Export of stock and open orders. The data is not locked in.
+
+Demo video (up to three minutes): https://youtu.be/Ymmn65S-yjM
 
 ## How to run
 
@@ -262,7 +264,6 @@ Present in this step's code and tests, unless a gap is named:
 ## Known gaps (honest)
 
 - Automated eval not run (needs an API key). Manual 25/25 is done.
-- Demo video and project defence not recorded.
 - Client polish not built: draft TTL still 24 hours; owed remainder is not a spoken "N still owed"; follow-up text can look like JSON; export has no line details.
 - `ARCHITECTURE.md`'s one-picture tree still names leftover sales files; the A1–A5 checks are what CI runs.
 
@@ -302,7 +303,7 @@ Practice: 1 B, 2 C, 3 A, 4 D, 5 A, 6 B, 7 C, 8 D, 9 D, 10 A, 11 B, 12 A, 13 D, 1
 
 ## Project defence
 
-Up to ten minutes: it works, one tool end to end, one tenant-isolation decision, one change you made. Link: *goes here once recorded.*
+Here is the Video: https://youtu.be/b5VXNpEOODU
 
 ## Reflection
 

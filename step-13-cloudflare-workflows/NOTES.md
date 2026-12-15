@@ -40,7 +40,6 @@
   - Queues `learn-mcp-step-13-order-imports` and `learn-mcp-step-13-order-imports-dlq`.
   - The Workflow `learn-mcp-step-13-sales-report` (bound as `SALES_REPORT`). The step number is in the name, so step 14, which copies this config, can't take over this step's runs.
   - Neon dev branches `step-13-dev` for the tests. In the enterprise project it is a new branch made from `step-12-dev` (9 of 10 branches). The shared project was full (10 of 10), so, with my OK, its `step-12-dev` was **renamed** to `step-13-dev`, as was done for steps 10 and 11. Step 12 is already tagged; its local `.env` now points at step 13's dev data, which only gained a table.
-- **Not separate: both Hyperdrive configs, and so the live databases** (see Problems hit).
 
 ## What changed in step 13 (facts)
 
@@ -93,7 +92,6 @@ A Stockroom server that builds a year-end sales report as a durable background j
 - **The report lives in Neon, not only in the Workflow.** The engine forgets a finished run after 3 days on the free plan, but a report is a business record. It sits in a table under row-level security, so the status tool looks the report up in the caller's company first. Another company's report ID finds nothing and is never passed to the engine.
 - **Any member may start, only an admin may approve.** Reading the company's own sales is something every member may do. Publishing a company-wide report is an admin's decision, the same rule as the other company-wide tools. A member sees their own reports, and an admin sees every report in the company.
 - **Failures say where, why and what next.** A step that never recovers ends the report as `failed`, with the step's name and "start a new report". The raw database error goes only to the logs.
-- **Reusing the Hyperdrive configs, and staying under the free plan's limits.** It costs $0 and keeps every earlier step live (see Problems hit). The company's database is looked up once and reused by every later step, which keeps each run well under the free plan's 50 subrequests per invocation.
 
 ## Problems hit
 

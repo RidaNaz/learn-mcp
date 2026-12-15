@@ -36,7 +36,6 @@
   - KV `learn-mcp-step-12-notes` (bound as `SETTINGS_CACHE`).
   - Queues `learn-mcp-step-12-order-imports` and `learn-mcp-step-12-order-imports-dlq`. The step number in the names means step 13, which copies this config, can't take this step's messages, since a queue has one consumer.
   - Neon dev branches `step-12-dev` in both projects, made from `step-11-dev`, for the tests.
-- **Not separate: both Hyperdrive configs, and so the live databases** (see Problems hit). No live `step-12` Neon branch was created, because no Worker would use it. The shared project is at 10 of 10 branches, the enterprise one at 8 of 10.
 
 ## What changed in step 12 (facts)
 
@@ -91,7 +90,6 @@ A Stockroom server that loads a new customer's past orders in the background whi
 - **A dead-letter queue that is consumed.** A dead-letter queue nobody reads keeps its messages for four days and then deletes them, and the import would never finish. Its consumer marks those rows failed instead.
 - **Admins only.** A bulk import changes a company's records in one go, so only admins may start one, the same rule as the other company-wide tools. Any user can read the status of their own imports.
 - **A size limit for now.** The CSV passes through the model's context, so it stays under 200,000 characters and 2,000 rows, with a clear error above that. File uploads (above) would remove that limit.
-- **Reusing the Hyperdrive configs.** It costs $0 and keeps every earlier step live. The trade-off, written up under Problems hit, is that steps 10 to 12 share live databases.
 
 ## Problems hit
 
