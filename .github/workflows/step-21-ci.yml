@@ -54,8 +54,9 @@ jobs:
       - run: npm ci
       - name: Build the widgets and pack the skills
         run: npm run build
+      # .cloudflare/types is git-ignored, so generate it before tsc (npm run typecheck does both).
       - name: Type-check (server, tests, scripts and widgets)
-        run: npx tsc && npx tsc -p widgets
+        run: npm run typecheck
       - name: Connect the CI databases
         run: |
           if [ -z "$DATABASE_OWNER_URL" ] || [ -z "$DATABASE_OWNER_URL_ENTERPRISE" ]; then
