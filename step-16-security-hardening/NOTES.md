@@ -80,27 +80,17 @@
 
 ## What I built
 
-In step 16 I hardened the Stockroom server against the risks in SECURITY.md, so that a model, a forged token or injected text can't make it do what the user didn't ask for.
-
-- Every destructive tool now asks for a yes the server can prove. The confirmation is sealed with HMAC and bound to the company, the user, the tool and the exact arguments, and it expires after 5 minutes. A forged, reused or edited one is refused and nothing changes.
-- Each tool needs its own OAuth scope (`sales:read`, `sales:write`, `company:admin`). A token without it gets 403 `insufficient_scope`, and the role check in D1 still runs after that.
-- Every write and every refusal leaves a row in an audit log in Neon that the server can add to and read, but never edit or delete.
-- Text that comes from people (names, CSV rows, policies, playbooks) is returned with the server's note that it is data, not instructions.
-- Every input has a length limit, errors are masked before they reach a log, and reads are rate-limited.
-- 24 new hardening tests try bad tokens, missing scopes, a foreign Origin, injected text, oversized input and leaky logs, and check the audit rows.
+I improved Stockroom's security by adding stronger confirmations for destructive actions, OAuth scopes for each tool, and an audit log for tracking activity. I also added protection against prompt injection, oversized inputs, leaked secrets and excessive requests. I wrote 24 new security tests.
 
 ## Choices and why
 
-- **Sealed state instead of storing pending confirmations.** The server stays stateless, like every step since 1, and the seal itself proves who asked, for which tool and with which arguments. A yes for one tool, company or version can't be replayed for another.
-- **The user types what they confirm** (the email, the document id, `CLEAR` or `REPLACE`) instead of ticking a box. One click on a card the model filled in proves little; typing the target proves the person read it.
-- **The confirmation key is its own Wrangler secret** (`CONFIRM_STATE_KEY`), not a constant and not `BETTER_AUTH_SECRET`. It can be rotated on its own, which only cancels open confirmations and signs nobody out.
-- **The audit log has no UPDATE or DELETE grant.** Even a bug in the server, or a prompt that talks it into something, can't rewrite the trail.
-- **The real defence against injection is on the server.** The untrusted-data note helps the model, but no write depends on what the model believes: it still needs the right scope, role, company and a sealed yes.
-- **Some tools are deliberately not confirmed** (`approve_report`, `update_company_settings`, `bulk_import_orders`). They can be undone or are already gated, and asking for everything would teach users to click yes without reading. The reasons are in SECURITY.md R3.
+I used sealed confirmations so users cannot reuse or modify approval tokens. I separated permissions into read, write and admin scopes, and made the audit log impossible to edit or delete through the server. I also kept important security checks on the server instead of relying on the AI model.
 
-**Who did what:** Claude wrote the code, the tests and SECURITY.md from my prompts. I reviewed and approved each prompt's plan, including which tools confirm and which not. I approved each migration and deploy, and ran every client test in Claude and ChatGPT myself. When ChatGPT kept step 15's old tools I recreated the connector, and I kept only screenshots where the server itself answered, not the model's own question.
+**Who did what:** Claude wrote the code, the tests and SECURITY.md from my prompts, and drafted the factual sections of these notes (deploy details, what changed, the problem details, tests and client testing). I wrote What I built, Choices and why, the summary under Problems hit and the Reflection myself, in my own words. I reviewed and approved each prompt's plan, including which tools confirm and which not. I approved each migration and deploy, and ran every client test in Claude and ChatGPT myself. When ChatGPT kept step 15's old tools I recreated the connector, and I kept only screenshots where the server itself answered, not the model's own question.
 
 ## Problems hit
+
+My tests initially hit rate limits, and some timed out when running together. I fixed this by giving test groups separate companies and running the full suite on its own. ChatGPT also kept using the old tool definitions, so I recreated the connector to load the updated version. The details:
 
 - **The rate limit stopped my own tests.** The confirmation tests used one admin for every call, so after 20 writes in a minute the limit from step 11 refused them and the tokens came back empty. The limit was working; the tests were wrong. Each group of tests now gets its own company, and extra members are added straight in D1 instead of through `invite_member`.
 - **Two tests timed out with nine test files at once.** Run one file at a time, `skills` passed 16/16 and `cross-tenant` 38/38. The timeouts were Neon round-trips under load, not bugs; the full suite, run alone, passed.
@@ -184,6 +174,6 @@ On the live server (7 Dec 2026), as Rida (admin, shared company). Emails are pix
 
 ## Reflection
 
-- **What I learned:** A confirmation only protects anything if the server can prove it asked, so the yes has to be sealed to the company, the user, the tool and its arguments, and the real defence against injected text is that no write depends on what the model believes.
-- **What was hard and how I got past it:** ChatGPT kept using step 15's copy of the tools and my first screenshots proved nothing, so I recreated the connector and made sure every screenshot shows the server's own answer, not the model's.
-- **What I will learn next on my own:** How to enforce the token type (`at+jwt`) and rotate signing keys without signing everyone out.
+- **What I learned:** How sealed confirmations, OAuth scopes and audit logs help secure an AI-powered server.
+- **What was hard and how I got past it:** ChatGPT kept using the old tool definitions, so I recreated the connector to load the updated tools and tested again.
+- **What I want to learn next:** How to enforce token types and rotate signing keys safely.
