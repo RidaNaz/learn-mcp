@@ -224,57 +224,27 @@ Checked in step 18, with tests:
   had the audit-log wording taken out of the results. When a Claude test
   overwrote the Returns policy in production, I chose to restore it from the
   seed file.
+- **The notes:** Claude drafted the factual sections of these notes (deploy details, tests, CI/CD, client testing and known gaps). I wrote What I built, Choices and why, Problems hit and the Reflection myself, in my own words.
 
 ## What I built
 
-Step 18 takes the Stockroom server from "one Worker that I deploy by hand" to a
-release process with two separate environments.
+I set up separate staging and production environments for Stockroom so testing cannot affect real company data. I also created a CI/CD pipeline that runs checks and tests, deploys to staging, and requires approval before production deployment.
 
-- **Staging and production** are two Workers (`learn-mcp-step-18-staging` and
-  `learn-mcp-step-18`) that share no database, queue, Workflow, KV namespace,
-  rate limit, Hyperdrive config, Neon branch or secret. Staging holds only the
-  fictional demo company, so a bad release or a test can never touch a real
-  company's rows.
-- **A pipeline** (`step-18-ci.yml`) that checks the architecture, runs the tests
-  and the cross-tenant suite, deploys to staging, runs the cross-tenant suite
-  again against the staging databases, runs an eval gate, and only then deploys
-  to production after a reviewer approves.
-- **A release routine:** `RELEASE.md` (checklist, gradual rollout with
-  `wrangler versions deploy`, rollback, what to watch in the first hour), a
-  `CHANGELOG.md`, and a practice release and rollback on production that took
-  10 seconds to roll back.
-- **A cross-client test plan** (`TEST-PLAN.md`): 16 conversations that cover all
-  31 tools and all 4 widgets, run by hand in claude.ai, Claude Desktop and ChatGPT against
-  production, 16/16 in each.
-- **A bug fix** found while testing: events were sorted as text, so
-  `list_recent_events` could show an older event as the newest. It is fixed with
-  a test, and recorded as a known gap in steps 15 to 17.
+I added a release and rollback guide, a 16-conversation test plan for Claude, Claude Desktop and ChatGPT, and fixed an event-sorting bug that could show older events as newer.
 
 ## Choices and why
 
-- **A third Cloudflare account.** Staging and production need four Hyperdrive
-  configs of their own and my second account already had 8 of the free plan's
-  10. Reusing a config would have made staging and production share a database,
-  which is exactly what this step is meant to prevent.
-- **Staging gets no real data.** Its Neon branches were copied from a branch
-  that held real companies' rows, so I deleted everything except the fictional
-  demo company before the first deploy. A test environment that holds real data
-  is a second place for it to leak.
-- **Secrets per environment.** The staging and production GitHub environments
-  each hold their own Cloudflare token and database URLs, and the CI token is
-  limited to one account, so a staging job cannot reach production.
-- **The eval gate fails closed.** I have no Anthropic API key, so the automated
-  gate cannot pass. I chose to stop the pipeline there rather than let it pass
-  silently, and the only way past is a manual pass that I run by hand on staging
-  first. A gate that passes when it did not run is worse than none.
-- **A reviewer approves production.** A merge should not deploy to production on
-  its own; one person looks at the staging results first.
-- **I tested on production.** The real server is what the Board and clients
-  use, so the screenshots had to come from it. Staging only gets the three
-  rows the eval gate needs (1, 2 and 6).
-- **The tests ran by hand.** Claude wrote the prompts and I typed them in each
-  client, so the evidence is mine and I saw what each client really does with
-  confirmations and widgets.
+I created a third Cloudflare account because my second account did not have enough Hyperdrive configurations for separate staging and production environments.
+
+I kept staging limited to fictional demo data and gave each environment its own databases, secrets and resources to prevent data leaks. I also made the eval gate fail safely when the API key is missing and required manual approval before production deployment.
+
+I tested all 16 conversations manually in each client so I could see how they actually handled tools, confirmations and widgets.
+
+## Problems hit
+
+I faced DNS problems that caused tests to fail or time out, and I found a bug where events were sorted as text instead of numbers. I fixed the DNS issue by changing my Wi-Fi DNS settings and corrected the sorting query with a new test.
+
+During production testing, a confirmed test accidentally replaced the real Returns policy. I checked the audit log, understood what happened and restored the policy from the original seed file.
 
 ## Defence
 
@@ -283,14 +253,6 @@ release process with two separate environments.
 
 ## Reflection
 
-- **What I learned:** that deploying safely means two environments that share
-  nothing, and that a confirmation can look completely different in each
-  client (a typed form, an inline form, a question in chat) while the server's
-  log shows the same thing.
-- **What was hard and how I got past it:** a confirmed test overwrote the real
-  Returns policy in production, and my tests kept failing on DNS. I read the
-  server's audit log to see what really happened, restored the policy from the
-  seed file, and changed my Wi-Fi DNS to find the real cause of the failures.
-- **What I will learn next on my own:** how to add a version check to the
-  playbook update so two clients cannot overwrite each other, and how to set up
-  an API key so the eval gate can run on its own.
+- **What I learned:** How to deploy safely using separate environments, CI/CD, manual approvals and rollback. I also learned that confirmations can look different in each AI client while the server handles them consistently.
+- **What was hard and how I got past it:** My tests kept failing because of DNS issues, and a confirmed test replaced a real policy. I checked the audit logs, restored the policy from the seed file and changed my Wi-Fi DNS settings to fix the test failures.
+- **What I want to learn next:** How to add version checks to prevent two clients from overwriting each other's changes, and how to set up an API key for automated evaluations.
