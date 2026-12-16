@@ -1,6 +1,15 @@
 # Step 12 notes: Background work with Queues
 
-**Live MCP URL:** https://learn-mcp-step-12.ridanaz.workers.dev/mcp
+**Live MCP URL:** https://learn-mcp-step-12.ridanaz3.workers.dev/mcp
+
+> **Moved on 16 Dec 2026 so this step has its own Hyperdrive configs and live data.** The AI Examination Board found that steps 10 to 13 shared Hyperdrive configs, and so live data, because the first Cloudflare account had used its 10 free configs. Step 12 now runs on a fourth free account ("Rida Naz 3") with resources no other step uses:
+>
+> - **Hyperdrive:** `learn-mcp-step-12` (`7b0c1cb705034f80838cff9aeaab38de`) for Neon project `learn-mcp-4`, branch `step-12`, and `learn-mcp-step-12-enterprise` (`d9ef91fd4e6d475ba00e38f7d4a67fd7`) for `learn-mcp-enterprise-4`, branch `step-12`. Both connect as `app_rw` with a fresh password and have query caching off.
+> - **Neon:** both branches have exactly this step's migrations (0001 to 0015) and a copy of the live data the step used before: 440 orders in the shared project, 438 in Minahil's dedicated one and the import history (1 import, 9 rows each). Every table's row count matched the source.
+> - **Also new:** D1 `learn-mcp-step-12-auth` (users, companies and members copied from the old one), KV, queues, and a fresh `BETTER_AUTH_SECRET`. Version `5060837c-d597-471c-a51c-8b229f1e906a`.
+> - **Checked:** `POST /mcp` without a token gives 401; the protected-resource and authorization-server metadata give 200.
+> - **Tested again in Claude and ChatGPT after the fix (16 Dec):** I connected the new URL in both clients, signed in as Rida and asked "my sales summary for this year". Both answered from the new branch with 208 orders and PKR 5,661,855 for 1 Jan to 16 Dec 2026, the same as a direct query on it: `claude-3.png` and `chatgpt-3.png` (rows at the end of Client testing).
+> - The old URL, https://learn-mcp-step-12.ridanaz.workers.dev/mcp, still runs on the first account with its old configs. The deploy details below, and screenshots `claude.png`, `claude-2.png`, `chatgpt.png`, `chatgpt-2.png` and the two Cloudflare queue screenshots, are from 6 Dec, on that URL.
 
 ## Deploy details
 
@@ -93,7 +102,7 @@ A Stockroom server that loads a new customer's past orders in the background whi
 
 ## Problems hit
 
-- **Hyperdrive limit again.** The free plan allows 10 Hyperdrive configs, and all 10 are in use, so step 12 couldn't get its own. I chose to **reuse step 11's shared config and step 10's enterprise config** rather than delete an earlier step's config (that would break a live server that may still be graded) or pay for Workers Paid. What that means:
+- **Hyperdrive limit again.** The free plan allows 10 Hyperdrive configs, and all 10 are in use, so step 12 couldn't get its own. I chose to **reuse step 11's shared config and step 10's enterprise config** rather than delete an earlier step's config (that would break a live server that may still be graded) or pay for Workers Paid. What that means: **Fixed on 16 Dec 2026:** the step moved to its own configs and branches (see the note at the top).
   - Rida's company's live data is the shared project's `step-11` branch, shared by steps 11 and 12. Minahil's company's is the enterprise project's `step-10` branch, shared by steps 10, 11 and 12. Each company still has its own database and tier, so tenant isolation doesn't change, and the cross-tenant suite still runs the dedicated tier against its own dev branch.
   - Migration 0015 was applied to those live branches. It only adds two tables and two empty columns that steps 10 and 11 never read. An order imported through step 12 also shows in steps 10 and 11.
   - It breaks the "no resource shared with an earlier step" rule for the database. The tests still use their own `step-12-dev` branches.
@@ -155,6 +164,8 @@ Both clients were given the same 9-row CSV, signed in as an admin: 3 good rows, 
 | `claude-2.png` | claude.ai | the same chat | (no new prompt) | The 3 imported rows, and a table of the 6 failed rows (4 to 9) with the server's reasons. Claude notes that re-running the whole file would duplicate the 3 rows that succeeded. |
 | `chatgpt.png` | ChatGPT (developer mode, step 12 connector) | Minahil, Minahil Naz's company (dedicated tier) | the same prompt and CSV | "Validated bulk order data and checked import status twice", "Import completed": 3 imported, 6 failed, 9 total rows. |
 | `chatgpt-2.png` | ChatGPT | the same chat | (no new prompt) | The 3 imported orders, and the 6 failed rows with their reasons (customer not found, product not found, invalid date, future date, quantity, 4 fields). |
+| `claude-3.png` | claude.ai (Sonnet 5.5), 16 Dec, **new URL** (ridanaz3) | Rida, Rida Naz's company (shared tier) | "my sales summary for this year" | After the move to its own Hyperdrive config: `Stockroom step 12 · get_sales_summary` draws the sales-by-month widget, 2026-01-01 to 2026-12-16, 208 orders, PKR 5,661,855. These match a direct query on the new `learn-mcp-4` `step-12` branch, so the new config reaches the right data. |
+| `chatgpt-3.png` | ChatGPT, 16 Dec, **new URL** (ridanaz3) | Rida (shared tier), the same user as Claude | "my sales summary for this year" | The sales-by-month widget on the moved server: 2026-01-01 to 2026-12-16, 208 orders, PKR 5,661,855, the same totals as `claude-3.png` and the direct query on the new branch. |
 | `cloudflare-queue-metrics.png` | Cloudflare dashboard | — | — | The import queue after the Claude import: 1 message ingested, 3 billable operations, a backlog of 0, and an average consumer lag of 5.75 s. |
 | `cloudflare-queue-settings.png` | Cloudflare dashboard | — | — | `learn-mcp-step-12` is the queue's producer and its consumer. |
 
