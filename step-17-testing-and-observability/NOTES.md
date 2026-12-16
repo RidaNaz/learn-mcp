@@ -91,25 +91,17 @@ It exited with code 1. With the import removed, it prints `Architecture check pa
 
 ## What I built
 
-I added the checks a client would want before trusting this server, without adding any new tool.
-
-- **Tests I can trust.** The suite runs in the Workers runtime and now has 514 tests. New in this step are tests for two people in the same company: they see the same orders, but my draft, my imports and my cursor are invisible to my colleague, and no tool takes a user id.
-- **Evals.** I wrote 30 prompts, each with the tool I expect, and ran all of them by hand in claude.ai and in ChatGPT, as the manager and as a staff member. Claude got 28 of 30 right the first time and ChatGPT 29 of 30. Every miss was the model picking a tool whose description overlapped with the right one, so I fixed the wording and ran the prompt again.
-- **Seeing what happens.** Every tool call now writes one log line and appears as named spans in a Cloudflare trace. I found a false error in my own first trace (a "socket closed" message on a call that had worked) and fixed it.
-- **Architecture as the control.** `ARCHITECTURE.md` lists 5 rules and `check-architecture.sh` fails any change that breaks one. I broke rule A1 on purpose with a driver import in a tool, and the check failed, so I know it works.
-- **CI on every push.** It runs the architecture check, the type-check, the tests and the cross-tenant suite as its own step.
+I improved Stockroom's testing and monitoring. I added tests for users in the same company, created 30 prompts to check whether Claude and ChatGPT choose the correct tools, and added logs and traces to monitor server activity. I also added architecture checks and CI tests that run on every push.
 
 ## Choices and why
 
-- **Manual evals instead of the automated run.** I have Claude Pro, which does not include API credits, and the README allows a complete manual pass in both clients. I still wrote `npm run evals` so it can be run later. The cost is that my pass depends on me typing each prompt and judging each answer.
-- **Fix the description, not the tool.** When Claude or ChatGPT picked the wrong tool, the cause was two descriptions that both sounded right ("any new orders?" fit `list_orders` and `list_recent_events`). I reworded the descriptions and kept all the tools. I did not remove or merge any, because the right tool was chosen every time once the wording was clear. I wrote each decision in `evals/tool-review.md`.
-- **Measure before blaming flakiness.** CI failed two tests that passed on my laptop. I measured them (31 s and 40 s locally) and found the cause: GitHub runs in Azure eastus2 and my Neon database is in Singapore, and every test call opens a new connection. So I raised those two time limits and wrote the reason down. I recorded two failures I could not explain as unexplained, instead of calling them flaky.
-- **Leave step 16 alone.** The false socket error exists in step 16 too, but step 16 is tagged and graded, so I fixed it in step 17 and wrote the gap into NOTES.
-- **Only count a run that tests the right thing.** Some of my first runs were invalid (a draft already placed, a member who never joined, a long chat that steered the answer). I reran them in a clean state and said so in `evals/manual-pass.md`, instead of counting a pass that proved nothing.
+I used manual testing because I didn't have Claude API credits. When the models selected the wrong tools, I improved the tool descriptions instead of removing tools. I also measured slow tests before increasing their time limits, so the changes were based on actual results.
 
-**Who did what:** Claude wrote the code, the tests, the scripts, the CI file and the first drafts of the tables, and drafted this write-up from our session, which I reviewed and approved. I ran every one of the 30 prompts myself in both clients and judged each result. I decided which misses were my own prompt mistakes, which were real description problems, and when a run did not count. I approved every deploy and every push, and I corrected Claude when it put my Claude results under ChatGPT.
+**Who did what:** Claude wrote the code, the tests, the scripts, the CI file and the first drafts of the tables, and drafted the factual sections of these notes (deploy details, what changed, the problem details, tests, evals and client testing). I wrote What I built, Choices and why, the summary under Problems hit and the Reflection myself, in my own words. I ran every one of the 30 prompts myself in both clients and judged each result. I decided which misses were my own prompt mistakes, which were real description problems, and when a run did not count. I approved every deploy and every push, and I corrected Claude when it put my Claude results under ChatGPT.
 
 ## Problems hit
+
+I faced compatibility issues, test timeouts and a race condition in the event queue. I fixed these by upgrading the testing tools, adjusting test timing and making the queue test wait for the real consumer. I also fixed a false socket error that appeared in the logs. The details:
 
 - **The compatibility date.** Today's date failed every test, because the old runtime only accepts dates up to 2026-12-04. It fails outright, not with a warning. Upgrading wrangler and the Vitest plugin fixed it (see Setup).
 - **A test raced the real queue.** The cron relay test cleared `published_at` to pretend a send had failed. Meanwhile the real events consumer could mark the event published, so the relay found nothing to resend (1 failure in the full run, 513/514). The test now waits until the consumer has published the event before faking the failure. After that the events file passed 4 runs of 4 and the full suite 514/514.
@@ -225,7 +217,6 @@ On the live server (7 Dec 2026), as Rida (admin, shared company).
 
 ## Reflection
 
-- **What I learned:** a tool is only as good as its description. The same server picked the right tool on one model and the wrong one on another, and the same prompt behaved differently in a long chat and in a new one. So I now test one prompt per chat and treat the wording of a description as code that needs a test.
-- **What was hard and how I got past it:** the hardest part was knowing whether a miss was the server, the model or me. I did not call things flaky. When a prompt failed I looked for the cause: a stale chat, a wrong user, a draft that no longer existed, or a real overlap between two tools. I reran each in a clean state and wrote down what I found.
-- **What I will learn next on my own:** how to run the automated eval with API credits, so the 30 prompts can run after every change, and how to send the traces to an OpenTelemetry tool so I can watch more than one request.
- 
+- **What I learned:** Tool descriptions matter because different AI models can interpret them differently. Logs, traces and automated tests help identify problems.
+- **What was hard and how I got past it:** It was difficult to tell whether a failed test came from the server, the model or my own testing. I checked each failure, used clean chats and corrected the tool descriptions where needed.
+- **What I want to learn next:** How to automate the 30 eval prompts using API access and send traces to an OpenTelemetry tool.
