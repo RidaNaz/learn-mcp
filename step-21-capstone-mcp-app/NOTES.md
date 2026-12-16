@@ -2,7 +2,7 @@ https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
 
 Staging: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp
 
-> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. Design, deploy, evals, how to run, tests and the client table are drafted by Claude as facts. What I built, Choices and why, Sell the work and the Reflection were also drafted by Claude, from Rida's interview, decisions and earlier notes, for her to review (see Who did what). The demo video and project defence are recorded, and their links are below.
+> Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. The demo video and project defence are recorded, and their links are below.
 
 # Step 21: Stockroom Inventory (capstone)
 
@@ -269,33 +269,43 @@ Present in this step's code and tests, unless a gap is named:
 
 ## Who did what
 
-Claude built the Worker, tools, screens, extras, tests, threat model, eval set, architecture diagram, price arithmetic, setup steps and the factual parts of this file. Rida ran the client interview, had AbdulRehman sit the live app (five tests pass), filled the 25/25 manual eval in three clients, and took the screenshots. The extras, the 50,000 PKR rule, and staff not placing orders are her decisions from those answers. The sections below were drafted in her earlier NOTES voice from this step's facts, at her ask, for her to review before she tags.
+Claude built the Worker, tools, screens, extras, tests, threat model, eval set, architecture diagram, price arithmetic, setup steps and the factual parts of this file (design, deploy, evals, how to run, tests and client testing). I ran the client interview, had AbdulRehman sit the live app (five tests pass), filled the 25/25 manual eval in three clients, and took the screenshots. The extras, the 50,000 PKR rule, and staff not placing orders are my decisions from those answers. I wrote What I built, Choices and why, Problems hit, Sell the work and the Reflection myself, in my own words.
 
 ## What I built
 
-Stockroom Inventory for one small general store. Staff ask Claude or ChatGPT what is low; the owner places the orders; the partner approves the large ones. There is no separate app.
+I built Stockroom Inventory, an AI-powered inventory and purchasing system for small shops. Staff can ask Claude or ChatGPT about stock, while managers handle purchase orders and deliveries.
 
-- **Core.** Products, suppliers, an append-only stock ledger, and purchase orders in Neon, with this company's people and roles in D1. Four screens in the chat: stock table, reorder form, one order, headlines. Staff can see stock and record a sale. They cannot create, submit or approve an order.
-- **Three extras, from what they said.** A Durable Object holds the half-written morning list until it is saved as a real order. A Workflow waits up to a day for the partner, or for the rest of a delivery, and only writes a reminder — it never approves or receives on its own. The `weekly-reorder-review` skill names the low items and asks; the shop's own reorder rules sit in a private playbook.
-- **Export.** `export_inventory` is read-only for this company's stock and open orders, because they would refuse the product if the data was locked in.
-- **The 50,000 PKR rule.** Under that, submitting approves. At or above it, a different manager must approve. The person who raised the order cannot.
+I added four screens: stock table, reorder form, purchase order card and KPI cards. I also included three extras based on the client's needs: a Durable Object for saving unfinished order lists, a Workflow for approval and delivery reminders, and a weekly reorder review skill.
 
-AbdulRehman sat five acceptance tests on the live MCP in claude.ai. All five pass. The polish he asked for first (draft lasting several days, "N still owed" in words, no raw JSON, a richer export) is listed in `CLIENT.md`. It is not built yet.
+I added a read-only export so businesses can access their stock and open-order data whenever they need it. The system also has a PKR 50,000 approval rule: orders at or above this amount need approval from a different manager.
 
 ## Choices and why
 
-- **Only extras they named.** A half-done list, a partner who does not reply for a day, and a short weekly check. I did not add SSO, a dedicated database, search by meaning, a bulk import, Tasks, Events, Stripe or a directory listing, because they did not ask and some of those are the "constant typing" they would refuse.
-- **Staff do not place orders.** Their words: "My staff can tell me what's low, but I place the orders." A staff token is refused on create, submit and approve. That is a server check, not a note in the tool description.
-- **Two kinds of draft, on purpose.** The Durable Object is the unsaved list across messages. Neon `draft` is the saved purchase order. KV can drop a change between turns, and Worker memory is gone on the next request. The names still confuse the model (eval prompt 9); that is a known gap, not a reason to merge them.
-- **The Workflow waits; it does not decide.** `approve_purchase_order` and `receive_delivery` already record the yes and what arrived. What they needed was a wait of up to a day and a reminder that cartons are still owed. A queue cannot wait for a person. Before each write the run re-checks in D1 that the starter is still a manager.
-- **A skill, not a report.** They asked for "these 6 items are low, want to order them?" A long report "would just be extra work." The playbook is this shop's rules and is served only to them.
-- **2,000 PKR a month, invoiced.** Inside the 1,500–3,000 they named. No card form, because this is one shop, not a directory listing. The running cost is the Workers paid minimum plus Neon free.
+I chose the features based on the client's actual problems instead of adding unnecessary extras.
+
+Staff can check stock and record movements, but only managers can place orders. Large orders need approval from another manager to prevent someone approving their own order.
+
+I used a Durable Object for unfinished order lists because users may continue them later. I used a Workflow for waiting on approvals and partial deliveries because these processes can take time.
+
+I kept the weekly stock check short instead of creating a long report. I also chose a price of 2,000 PKR per month, which fits the client's budget.
+
+## Problems hit
+
+During testing, some evaluation prompts used product codes that were not available in the grocery shop. The AI also confused an unfinished order list with a saved purchase order.
+
+I corrected the prompts to use the shop's actual product codes, such as COLA-1L and OIL-5L, and made it clearer when to use the unsaved order list.
+
+I then tested the live system again with AbdulRehman, who completed all five acceptance tests successfully.
 
 ## Sell the work
 
 Required reading: [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it.
 
-The first service I would sell is not the MCP server. I would sell a weekly restock, done, for a small grocery shop like AbdulRehman's: name what is low, draft the order, wait for the owner (and the partner if it is at or above 50,000 PKR), and record what arrived, including the remainder. The accepted result is one completed weekly restock — the owner confirmed the list, the order is saved, and any partial delivery still shows what is owed. I would charge **500 PKR per accepted restock**. Four of those in a month is 2,000 PKR, which sits in the 1,500–3,000 they said they would pay if stockouts stop. They still approve the money; I still answer for the setup and for a restock that was recorded wrong.
+I would sell a weekly restocking service instead of just selling the software. I would help small grocery shops identify low-stock items, prepare purchase orders, get the required approvals and record deliveries, including any remaining items.
+
+I would charge 500 PKR for each completed restock. Four restocks per month would bring in 2,000 PKR, which matches the client's expected monthly budget.
+
+The owner would still approve the spending, while I would be responsible for the setup and making sure each restock is recorded correctly.
 
 ## Practice
 
@@ -307,6 +317,6 @@ Here is the Video: https://youtu.be/b5VXNpEOODU
 
 ## Reflection
 
-- **What I learned:** the capstone is not "add every extra." Each extra has to come from something the client said, with a cost and a fallback, and staff vs manager has to be a server refusal, not a sentence in the tool description.
-- **What was hard and how I got past it:** the evals used fixture SKUs that this grocery shop does not have, and the model mixed the Durable Object list with a Neon draft. I rewrote the prompts for COLA-1L and OIL-5L, told it to use the unsaved list, and AbdulRehman then sat the five tests on the live MCP in claude.ai.
-- **What I will learn next on my own:** how to run the evals through the Claude API MCP connector (an API key, then `npm run evals`), and how to make the owed remainder a plain sentence so a manager does not have to compare Qty with Received.
+- **What I learned:** I learned to choose features based on real client needs instead of adding everything. I also learned that permissions must be enforced by the server, not just explained in tool descriptions.
+- **What was hard and how I got past it:** The evaluation prompts used products that were not in the shop, and the AI confused unfinished order lists with saved purchase orders. I corrected the prompts using actual product codes, clarified which draft to use and tested the system again with the client.
+- **What I want to learn next:** How to automate evaluations using the Claude API and improve delivery tracking so managers can easily see how many items are still owed.
