@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // Each step deploys as its own Worker, so earlier steps stay live for grading.
   "name": "learn-mcp-step-13",
+  // Moved to a fourth Cloudflare account ("Rida Naz 3") on 16 Dec 2026, so this
+  // step has its own Hyperdrive configs and Neon branches (see NOTES.md).
+  "account_id": "8b095f7063e7faf152c4c953ead92ce6",
   "main": "src/index.ts",
   // This step was created on 2026-12-06 (UTC), but the pinned Workers runtime
   // (workerd 1.20261127.1, carried in the lockfile since step 11) accepts dates
@@ -14,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "learn-mcp-step-13-auth",
-      "database_id": "7189ee31-f581-45f4-8d56-62987355a68c",
+      "database_id": "66a9508e-436b-444d-90c9-a20fbdb45ed5",
       "migrations_dir": "migrations"
     }
   ],
@@ -30,19 +33,17 @@
   // D1 `tenant` table; tools never see which.
   "hyperdrive": [
     {
-      // SHARED WITH STEPS 11 AND 12 (a known gap, see NOTES.md): the free plan
-      // allows 10 Hyperdrive configs and they are all used, so steps 12 and 13
-      // reuse learn-mcp-step-11 (the shared project's live step-11 branch).
-      // Their migrations only add tables and columns, so step 11 keeps working.
+      // learn-mcp-step-13: this step's own config for the shared project's
+      // live step-13 branch (Neon project learn-mcp-4), query caching off.
       "binding": "HYPERDRIVE",
-      "id": "842690d03db24ffe8df86195374fbb14"
+      "id": "0809c4dfcabb4a619f0a62a9e2000478"
     },
     {
-      // SHARED WITH STEPS 10 TO 12 (the same gap): learn-mcp-step-10-enterprise,
-      // the enterprise project's live step-10 branch. Minahil's company stays
-      // on its own dedicated Neon project; steps 10 to 13 share that database.
+      // learn-mcp-step-13-enterprise: this step's own config for the
+      // enterprise project's live step-13 branch (learn-mcp-enterprise-4),
+      // Minahil's dedicated database. No other step uses either config.
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "dbbd8d59a0f1406b8eb267f4b0bd0d9e"
+      "id": "fc50d89a4cc84156827c61554dca6a46"
     }
   ],
   // Workers KV: a cache of each company's settings, under org:<orgId>:settings
@@ -50,7 +51,7 @@
   "kv_namespaces": [
     {
       "binding": "SETTINGS_CACHE",
-      "id": "a01a3c2c57a04ae288d012af2fef5d08"
+      "id": "e32652da1819427abd6552fb1dca544c"
     }
   ],
   // Workers AI: embeddings for search by meaning (@cf/baai/bge-m3, 1,024
@@ -115,7 +116,7 @@
   // Public settings. The signing secret is NOT here either: it's set with
   // `wrangler secret put BETTER_AUTH_SECRET` (and .dev.vars locally).
   "vars": {
-    "BETTER_AUTH_URL": "https://learn-mcp-step-13.ridanaz.workers.dev",
+    "BETTER_AUTH_URL": "https://learn-mcp-step-13.ridanaz3.workers.dev",
     // Which embedder the server uses: "workers-ai" (bge-m3) here; the tests
     // set "test" (the deterministic stand-in, no network), see vitest.config.ts.
     "EMBEDDINGS": "workers-ai"

@@ -1,6 +1,15 @@
 # Step 13 notes: Durable jobs with Cloudflare Workflows
 
-**Live MCP URL:** https://learn-mcp-step-13.ridanaz.workers.dev/mcp
+**Live MCP URL:** https://learn-mcp-step-13.ridanaz3.workers.dev/mcp
+
+> **Moved on 16 Dec 2026 so this step has its own Hyperdrive configs and live data.** The AI Examination Board found that steps 10 to 13 shared Hyperdrive configs, and so live data, because the first Cloudflare account had used its 10 free configs. Step 13 now runs on a fourth free account ("Rida Naz 3") with resources no other step uses:
+>
+> - **Hyperdrive:** `learn-mcp-step-13` (`0809c4dfcabb4a619f0a62a9e2000478`) for Neon project `learn-mcp-4`, branch `step-13`, and `learn-mcp-step-13-enterprise` (`fc50d89a4cc84156827c61554dca6a46`) for `learn-mcp-enterprise-4`, branch `step-13`. Both connect as `app_rw` with a fresh password and have query caching off.
+> - **Neon:** both branches have exactly this step's migrations (0001 to 0016) and a copy of the live data the step used before: 440 orders in the shared project, 438 in Minahil's dedicated one, the import history and the 6 sales reports. Every table's row count matched the source.
+> - **Also new:** D1 `learn-mcp-step-13-auth` (users, companies and members copied from the old one), KV, queues, the Workflow, and a fresh `BETTER_AUTH_SECRET`. Version `b4511dff-0707-4400-953f-b25e969a900c`.
+> - **Checked:** `POST /mcp` without a token gives 401; the protected-resource and authorization-server metadata give 200.
+> - **Tested again in Claude and ChatGPT after the fix (16 Dec):** I connected the new URL in both clients, signed in as Rida and asked "my sales summary for this year". Both answered from the new branch with 208 orders and PKR 5,661,855 for 1 Jan to 16 Dec 2026, the same as a direct query on it: `claude-3.png` and `chatgpt-3.png` (rows in Client testing).
+> - The old URL, https://learn-mcp-step-13.ridanaz.workers.dev/mcp, still runs on the first account with its old configs. The deploy details below, and screenshots `claude.png`, `claude-2.png`, `chatgpt.png`, `chatgpt-2.png` and the two Cloudflare Workflow screenshots, are from 6 Dec, on that URL.
 
 ## Deploy details
 
@@ -95,7 +104,7 @@ A Stockroom server that builds a year-end sales report as a durable background j
 
 ## Problems hit
 
-- **Hyperdrive limit again.** All 10 free Hyperdrive configs are in use, so, with my OK, step 13 **reuses the same configs as step 12**: step 11's shared config and step 10's enterprise config. Rida's company's live data is the shared project's `step-11` branch (steps 11 to 13), and Minahil's is the enterprise project's `step-10` branch (steps 10 to 13). Migration 0016 only adds a table, so the earlier steps keep working. Each company still has its own database and tier, so tenant isolation doesn't change. The tests use their own `step-13-dev` branches.
+- **Hyperdrive limit again.** All 10 free Hyperdrive configs are in use, so, with my OK, step 13 **reuses the same configs as step 12**: step 11's shared config and step 10's enterprise config. Rida's company's live data is the shared project's `step-11` branch (steps 11 to 13), and Minahil's is the enterprise project's `step-10` branch (steps 10 to 13). Migration 0016 only adds a table, so the earlier steps keep working. Each company still has its own database and tier, so tenant isolation doesn't change. The tests use their own `step-13-dev` branches. **Fixed on 16 Dec 2026:** the step moved to its own configs and branches (see the note at the top).
 - **Close to the free plan's subrequest limit.** A Workflow invocation may make only 50 subrequests on the free plan. The first version looked up the company's database in D1 in every step, so a run made about 28 subrequests before the approval wait. That fit, but with little room to spare. Now the first step saves the company's database in its result, and later steps reuse it, which brings it to about 15. All 397 tests passed before the change, and the full suite was run again after it.
 - **The copy renamed a line in the bootcamp's README.** The rename ran over the whole new folder, which already held the bootcamp's own `README.md`, and changed one line in it. It was restored from git straight away, and git shows it unchanged.
 
@@ -155,6 +164,8 @@ Both on the live server (6 Dec 2026), as Rida (admin, shared company), one chat 
 | `claude-2.png` | Claude | The top customer (Madina Cash & Carry, PKR 1,003,670), and Claude saying it hadn't approved until asked. Then `approve_report` and `get_report_status`: "published", with the same figures |
 | `chatgpt.png` | ChatGPT | Its own report (`7c7cafbb…`), built and "Awaiting admin approval", with the same totals and the top 10 products |
 | `chatgpt-2.png` | ChatGPT | Approved, then re-checked: state `published`, current step `published`, no reason, next step "Done", published 10:27:27 UTC |
+| `claude-3.png` | Claude, 16 Dec, **new URL** (ridanaz3) | After the move to its own Hyperdrive config. Rida asked "my sales summary for this year"; `Stockroom step 13 · get_sales_summary` drew the sales-by-month widget: 2026-01-01 to 2026-12-16, 208 orders, PKR 5,661,855. These match a direct query on the new `learn-mcp-4` `step-13` branch. |
+| `chatgpt-3.png` | ChatGPT, 16 Dec, **new URL** (ridanaz3) | The same question as Rida in ChatGPT: the same widget and totals (208 orders, PKR 5,661,855), marked "Live Stockroom data retrieved". |
 
 **In the Cloudflare dashboard** (Workers & Pages, then Workflows, then `learn-mcp-step-13-sales-report`):
 
