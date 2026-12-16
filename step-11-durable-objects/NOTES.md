@@ -1,6 +1,15 @@
 # Step 11 notes: Per-user state with Durable Objects
 
-**Live MCP URL:** https://learn-mcp-step-11.ridanaz.workers.dev/mcp
+**Live MCP URL:** https://learn-mcp-step-11.ridanaz3.workers.dev/mcp
+
+> **Moved on 16 Dec 2026 so this step has its own Hyperdrive configs and live data.** The AI Examination Board found that steps 10 to 13 shared Hyperdrive configs, and so live data, because the first Cloudflare account had used its 10 free configs. Step 11 now runs on a fourth free account ("Rida Naz 3") with resources no other step uses:
+>
+> - **Hyperdrive:** `learn-mcp-step-11` (`92554fd381a345da956fd78772ae38e2`) for Neon project `learn-mcp-4`, branch `step-11`, and `learn-mcp-step-11-enterprise` (`992ee01c144e4a93ad8d21fc68262b3a`) for `learn-mcp-enterprise-4`, branch `step-11`. Both connect as `app_rw` with a fresh password and have query caching off.
+> - **Neon:** both branches have exactly this step's migrations (0001 to 0014) and a copy of the live data the step used before: 440 orders in the shared project, 438 in Minahil's dedicated one. Every table's row count matched the source.
+> - **Also new:** D1 `learn-mcp-step-11-auth` (users, companies and members copied from the old one), KV, and a fresh `BETTER_AUTH_SECRET`. Version `038602aa-cbcd-421f-9924-719e16f08d91`.
+> - **Checked:** `POST /mcp` without a token gives 401; the protected-resource and authorization-server metadata give 200.
+> - **Tested again in Claude and ChatGPT after the fix (16 Dec):** I connected the new URL in both clients, signed in as Rida and asked "my sales summary for this year". Both answered from the new branch with 208 orders and PKR 5,661,855 for 1 Jan to 16 Dec 2026, the same as a direct query on it: `claude-5.png` and `chatgpt-5.png` (rows at the end of Client testing).
+> - The old URL, https://learn-mcp-step-11.ridanaz.workers.dev/mcp, still runs on the first account with its old configs. The deploy details below, and screenshots `claude.png` to `claude-4.png` and `chatgpt.png` to `chatgpt-4.png`, are from 5 Dec, on that URL.
 
 ## Deploy details
 
@@ -54,7 +63,7 @@ A Stockroom server that remembers a rep's order between messages and keeps every
 
 ## Problems hit
 
-- **Hyperdrive limit:** the free plan allows 10 Hyperdrive configs, and steps 06 to 10 already used all 10, so `learn-mcp-step-11-enterprise` couldn't be created. I chose to **reuse step 10's enterprise config** rather than delete step 06's (that would break a live server that may still be graded) or pay for the Workers Paid plan. What that means:
+- **Hyperdrive limit:** the free plan allows 10 Hyperdrive configs, and steps 06 to 10 already used all 10, so `learn-mcp-step-11-enterprise` couldn't be created. I chose to **reuse step 10's enterprise config** rather than delete step 06's (that would break a live server that may still be graded) or pay for the Workers Paid plan. What that means: **Fixed on 16 Dec 2026:** the step moved to its own configs and branches (see the note at the top).
   - Minahil's company is still on the dedicated tier, in its own Neon project; tenant isolation doesn't change, and the cross-tenant suite still runs the dedicated tier against its own dev branch.
   - Steps 10 and 11 share that one live database, so an order Minahil records through step 11 also shows in step 10. Migration 0014 was applied there too; it only adds an empty column and an index that step 10 never reads.
   - It breaks the "no resource shared with an earlier step" rule for this one binding. Later steps will hit the same limit; the fix is the Paid plan (25 configs) or one config per tier reused from here on.
@@ -118,6 +127,8 @@ New or changed in this step:
 | `chatgpt-2.png` | ChatGPT | Minahil | "Looks good — submit the draft with submit_draft" | Order **SO-1218**, City Mart (Islamabad), 2026-12-05, PKR 13,525; the draft cleared after the save. |
 | `chatgpt-3.png` | ChatGPT | Minahil | "Call add_to_draft 25 times in a row… tell me exactly what the server said when it refused" | 25 of 25 calls succeeded, none refused. ChatGPT made them one after another over about 3.5 minutes, roughly 7 a minute, which never reaches 20 in a minute (see below). |
 | `chatgpt-4.png` | ChatGPT | Rida (shared tier), the same user as Claude | "Add 1 Sugar 1kg to my Stockroom draft with add_to_draft", sent straight after Claude's burst | Accepted: by the time I switched apps, Claude's calls had left the 60-second window. |
+| `claude-5.png` | claude.ai (Sonnet 5.5), 16 Dec, **new URL** (ridanaz3) | Rida, Rida Naz's company (shared tier) | "my sales summary for this year" | After the move to its own Hyperdrive config: 208 orders and PKR 5,661,855 for 1 Jan to 16 Dec 2026, by month. These match a direct query on the new `learn-mcp-4` `step-11` branch (208 orders, PKR 5,661,855, largest order PKR 103,900), so the new config reaches the right data. |
+| `chatgpt-5.png` | ChatGPT, 16 Dec, **new URL** (ridanaz3) | Rida (shared tier), the same user as Claude | "my sales summary for this year" | The sales-by-month widget (step 09) on the moved server: 2026-01-01 to 2026-12-16, 208 orders, PKR 5,661,855, the same totals as `claude-5.png` and the direct query on the new branch. |
 
 **Checked against the live database:** SO-1218 is in Minahil's company, in her dedicated database (the enterprise project's `step-10` branch, which step 11 shares; see Problems hit). It is dated 2026-12-05, for City Mart (Islamabad), with Sugar 1kg ×3 at 155, Black tea 950g ×2 at 1,550 and Basmati rice 5kg ×4 at 2,490, and it carries its draft's `draft_id`. Claude's order from Rida's company is SO-1220 in the shared database: **the same request in two companies gave two separate orders, each numbered in its own company.**
 

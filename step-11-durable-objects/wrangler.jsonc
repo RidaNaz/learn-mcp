@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // Each step deploys as its own Worker, so earlier steps stay live for grading.
   "name": "learn-mcp-step-11",
+  // Moved to a fourth Cloudflare account ("Rida Naz 3") on 16 Dec 2026, so this
+  // step has its own Hyperdrive configs and Neon branches (see NOTES.md).
+  "account_id": "8b095f7063e7faf152c4c953ead92ce6",
   "main": "src/index.ts",
   // This step was created on 2026-12-05 (UTC), but the newest date the Workers
   // runtime accepts that day is 2026-12-04 (workerd 1.20261201, which refuses
@@ -14,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "learn-mcp-step-11-auth",
-      "database_id": "2c0a4411-920d-4dfa-94e8-423dde93b566",
+      "database_id": "63e83239-9987-4ccb-84f1-5a09dc8699b1",
       "migrations_dir": "migrations"
     }
   ],
@@ -30,17 +33,17 @@
   // D1 `tenant` table; tools never see which.
   "hyperdrive": [
     {
+      // learn-mcp-step-11: this step's own config for the shared project's
+      // live step-11 branch (Neon project learn-mcp-4), query caching off.
       "binding": "HYPERDRIVE",
-      "id": "842690d03db24ffe8df86195374fbb14"
+      "id": "92554fd381a345da956fd78772ae38e2"
     },
     {
-      // SHARED WITH STEP 10 (a known gap, see NOTES.md): the free plan allows
-      // 10 Hyperdrive configs and steps 06-10 use all 10, so step 11 reuses
-      // learn-mcp-step-10-enterprise, which points at the enterprise
-      // project's live step-10 branch. Minahil's company stays on its own
-      // dedicated Neon project; only steps 10 and 11 share that one database.
+      // learn-mcp-step-11-enterprise: this step's own config for the
+      // enterprise project's live step-11 branch (learn-mcp-enterprise-4),
+      // Minahil's dedicated database. No other step uses either config.
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "dbbd8d59a0f1406b8eb267f4b0bd0d9e"
+      "id": "992ee01c144e4a93ad8d21fc68262b3a"
     }
   ],
   // Workers KV: a cache of each company's settings, under org:<orgId>:settings
@@ -48,7 +51,7 @@
   "kv_namespaces": [
     {
       "binding": "SETTINGS_CACHE",
-      "id": "e9f77e28143643f490ad0a7196eb2505"
+      "id": "a301ccd492434e7183fda2669a47ecfc"
     }
   ],
   // Workers AI: embeddings for search by meaning (@cf/baai/bge-m3, 1,024
@@ -68,7 +71,7 @@
   // Public settings. The signing secret is NOT here either: it's set with
   // `wrangler secret put BETTER_AUTH_SECRET` (and .dev.vars locally).
   "vars": {
-    "BETTER_AUTH_URL": "https://learn-mcp-step-11.ridanaz.workers.dev",
+    "BETTER_AUTH_URL": "https://learn-mcp-step-11.ridanaz3.workers.dev",
     // Which embedder the server uses: "workers-ai" (bge-m3) here; the tests
     // set "test" (the deterministic stand-in, no network), see vitest.config.ts.
     "EMBEDDINGS": "workers-ai"
