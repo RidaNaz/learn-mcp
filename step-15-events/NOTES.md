@@ -91,19 +91,17 @@
 
 ## What I built
 
-Stockroom's sales server now tells clients when something happens. Every new order saves an `order.created` event in the same transaction as the order, and when a month's sales reach the company's monthly target, it saves one `sales.threshold_reached` for that month. A queue delivers each event to subscribers in the same company only, so `create_order` never waits for a client. Because Claude and my ChatGPT plan can't receive events yet, `list_recent_events` shows the same events in both and says what to do next: look up the order, show the sales chart, and offer a report only after the user agrees.
+I added an event system to Stockroom that records new orders and monthly sales milestones. I used a transactional outbox and queues to deliver events reliably. I also added `list_recent_events` so Claude and ChatGPT could retrieve events and understand what to do next.
 
 ## Choices and why
 
-- **Subscriptions in one EventHub per company, not in each user's UserState.** With one hub named `org:<orgId>`, an event means one call, and the hub checks every receiver's membership there. Kept per user, a company-wide event such as `sales.threshold_reached` would have to find and call every subscribed user's object. The cost is that one object holds every member's subscriptions, so I capped them at 10 per user and 100 per company.
-- **A transactional outbox instead of sending from the tool.** The event is saved in the order's own transaction, so a rolled-back order sends nothing, a failed send loses nothing (the relay resends it), and a slow client never holds up `create_order`.
-- **Numbered positions instead of timestamps for the cursor.** Each company's events get a sequence number under the order lock, so polling never skips an event or delivers the newest one twice.
-- **Check the webhook URL myself, at every send.** https only, public addresses only, no redirects. I don't rely on the platform to block internal addresses.
-- **Next: hints in the tool's own reply.** claude.ai didn't load the skill, so guidance every client must see goes in `list_recent_events` too.
+I used one EventHub per company to manage subscriptions, a transactional outbox to prevent lost events, and sequence numbers to maintain event order. I also added webhook security checks and next-step instructions to help clients handle events correctly.
 
-**Who did what:** Claude wrote the code and tests and drafted these notes. I chose the per-company EventHub, asked for the new Neon projects, ran every client test, and asked for the Next: fix after Claude's first try did nothing with the events.
+**Who did what:** Claude wrote the code and tests and drafted the factual sections of these notes (deploy details, what changed, the problem details, tests and client testing). I wrote What I built, Choices and why, the summary under Problems hit and the Reflection myself, in my own words. I chose the per-company EventHub, asked for the new Neon projects, ran every client test, and asked for the Next: fix after Claude's first try did nothing with the events.
 
 ## Problems hit
+
+I faced Neon branch limits, migration permission issues, and problems loading shared skills in Claude. I solved these by creating new database projects, changing the data-copy approach, and adding instructions directly to tool responses. The details:
 
 - **Neon's 10-branch limit.** The old shared project was full, so steps 12 to 14 had shared the step-11 live branch. With my OK I made a new pair of projects for step 15 onward and copied the data across. Steps 12 to 14 stay as they were (a known gap for those steps, written here).
 - **Migration 0008 revokes TRUNCATE from every role, the owner included.** Copying the data into the new projects with `TRUNCATE` failed with "permission denied", so the copy used `DELETE` in reverse foreign-key order.
@@ -198,7 +196,6 @@ Earlier in the same Claude chat I set the target ("What are my company's sales s
 
 ## Reflection
 
-- **What I learned:** An outbox saves the event with the order, so nothing is lost or sent twice.
-- **What was hard and how I got past it:** Claude couldn't load the skill, so I put the next steps in the tool's own reply.
-- **What I will learn next on my own:** How push delivery (`events/stream`) works with a stateless server.
-
+- **What I learned:** How outboxes, queues and Durable Objects work together.
+- **What was hard:** Getting Claude to handle events without loading the shared skill.
+- **What I want to learn next:** Push-based event delivery using events/stream.
