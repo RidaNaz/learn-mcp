@@ -1,6 +1,6 @@
-https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
+https://learn-mcp.ridanaaz.workers.dev/mcp
 
-Staging: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp
+Staging: https://learn-mcp-staging.ridanaaz.workers.dev/mcp
 
 > Production is live. Staging is a second Worker that shares none of production's D1, KV, Hyperdrive or Neon. The demo video and project defence are recorded, and their links are below.
 
@@ -95,9 +95,9 @@ Two fictional companies with different stock, so the same question gives differe
 
 ## Deploy
 
-Production deployed 13 Dec 2026: https://learn-mcp-step-21.ridanaaz.workers.dev/mcp (version `5c17d354-384c-4525-a0c4-d56a121c15ab`). Compatibility date `2026-12-13`. TypeScript 7.0.2. No `nodejs_compat`. Worker secrets `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set. `.env.production` was deleted after the live migrations.
+Production deployed 13 Dec 2026: https://learn-mcp.ridanaaz.workers.dev/mcp (version `5c17d354-384c-4525-a0c4-d56a121c15ab`). Compatibility date `2026-12-13`. TypeScript 7.0.2. No `nodejs_compat`. Worker secrets `BETTER_AUTH_SECRET` and `CONFIRM_STATE_KEY` are set. `.env.production` was deleted after the live migrations.
 
-Staging deployed 13 Dec 2026: https://learn-mcp-step-21-staging.ridanaaz.workers.dev/mcp (version `f0b82d8a-5f7d-4660-9e18-d943e1907c02`). Its own D1 `learn-mcp-step-21-staging-auth`, KV `learn-mcp-step-21-staging-settings`, Hyperdrive `f92b55c90a1f427b81ca52655310b718` and `a529fe846dcc4aa3a491019096ee03c6`, Workflow name `learn-mcp-step-21-staging-order-follow-up`, rate-limit namespace `2102`, Neon branches `step-21-staging`. Staging secrets are different values from production.
+Staging deployed 13 Dec 2026: https://learn-mcp-staging.ridanaaz.workers.dev/mcp (version `f0b82d8a-5f7d-4660-9e18-d943e1907c02`). Its own D1 `learn-mcp-step-21-staging-auth`, KV `learn-mcp-step-21-staging-settings`, Hyperdrive `f92b55c90a1f427b81ca52655310b718` and `a529fe846dcc4aa3a491019096ee03c6`, Workflow name `learn-mcp-step-21-staging-order-follow-up`, rate-limit namespace `2102`, Neon branches `step-21-staging`. Staging secrets are different values from production.
 
 Live checks on both Workers: `POST /mcp` without a token returns 401 with the sign-in challenge; OAuth metadata and `/sign-in` return 200.
 

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 /** The deployed server the evals run against (this step's own Worker unless EVAL_SERVER_URL says otherwise). */
 export function serverUrl(): string {
-  return (process.env.EVAL_SERVER_URL ?? "https://learn-mcp-step-21.ridanaaz.workers.dev").replace(/\/+$/, "");
+  return (process.env.EVAL_SERVER_URL ?? "https://learn-mcp.ridanaaz.workers.dev").replace(/\/+$/, "");
 }
 
 /** Writes (or replaces) KEY=value lines in .env, leaving every other line as it was. */

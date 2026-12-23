@@ -23,8 +23,8 @@ export default defineConfig(({ mode }) => {
 	const hyperdrive = isStaging ? STAGING_HYPERDRIVE_CONFIGS : HYPERDRIVE_CONFIGS;
 	const kvId = isStaging ? STAGING_SETTINGS_CACHE_ID : SETTINGS_CACHE_ID;
 	const authUrl = isStaging
-		? "https://learn-mcp-step-21-staging.ridanaaz.workers.dev"
-		: "https://learn-mcp-step-21.ridanaaz.workers.dev";
+		? "https://learn-mcp-staging.ridanaaz.workers.dev"
+		: "https://learn-mcp.ridanaaz.workers.dev";
 
 	const WORKER_EXPORTS = {
 		UserState: exports.durableObject({ storage: "sqlite" }),

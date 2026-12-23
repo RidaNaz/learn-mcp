@@ -1,8 +1,9 @@
 # Step 21: architecture check and tests on every push.
 #
-# Deploy to staging and production is not in this file yet. The Hyperdrive ids
-# in the step are still step 20's (see RELEASE.md). Adding a deploy job before
-# those are replaced would publish this Worker onto step 20's databases.
+# Deploy to staging and production is not in this file; deploy by hand from the
+# step folder (see RELEASE.md). The live Workers are:
+#   production: https://learn-mcp.ridanaaz.workers.dev/mcp
+#   staging:    https://learn-mcp-staging.ridanaaz.workers.dev/mcp
 #
 # Secrets (repository → Settings → Secrets and variables → Actions), when the
 # CI Neon branches exist:

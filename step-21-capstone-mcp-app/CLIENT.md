@@ -2,7 +2,7 @@
 
 AbdulRehman played the owner of a small general store. No contact goes in this file.
 
-Interview: 13 Dec 2026, about 30 minutes. Live app: https://learn-mcp-step-21.ridanaaz.workers.dev/mcp
+Interview: 13 Dec 2026, about 30 minutes. Live app: https://learn-mcp.ridanaaz.workers.dev/mcp
 
 This is a handover for that shop, not a live offer to a named business.
 

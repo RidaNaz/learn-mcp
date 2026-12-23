@@ -2,7 +2,7 @@
 # Step 18: checks that a deployed Worker answers like a protected MCP server.
 # CI runs it after each staging and production deploy; run it by hand too:
 #
-#   bash scripts/live-check.sh https://learn-mcp-step-21-staging.ridanaaz.workers.dev
+#   bash scripts/live-check.sh https://learn-mcp-staging.ridanaaz.workers.dev
 #
 # Checks: /mcp without a token is 401 with a WWW-Authenticate header naming the
 # protected-resource metadata; that metadata and the authorization-server
